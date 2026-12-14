@@ -370,6 +370,19 @@ details.info ul{padding-left:20px}
 #snd textarea{font-size:15px;line-height:1.45}
 #snd .kind{background:none;border:0;padding:0;color:var(--acc);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px}
 .rep{color:var(--acc);font-weight:600}
+#guide-l{padding:0}
+#guide-l>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;min-height:56px}
+#guide-l>summary::-webkit-details-marker{display:none}
+#guide-l>summary b{display:block;font-size:17px}#guide-l>summary small{display:block;color:var(--mute);font-size:14px}
+#guide-l>summary svg{width:22px;height:22px;flex:none;color:var(--mute);transition:transform .2s}
+#guide-l[open]>summary svg{transform:rotate(180deg)}
+#guide-l .gbody{padding:0 18px 12px}
+#guide-l .gbody details{border-top:1px solid var(--line)}
+#guide-l .gbody summary{cursor:pointer;font-weight:600;padding:11px 0;min-height:44px;display:flex;align-items:center}
+#guide-l .gbody details[open] summary{color:var(--acc)}
+#guide-l .gbody ul{margin:0 0 12px;padding-left:20px;font-size:15px}
+#guide-l .gbody li{margin:3px 0}
+#guide-l .gbody .tip{font-size:14px;color:var(--mute);margin:0 0 12px}
 #rv{width:min(96vw,900px);max-width:none;padding:12px 12px 8px}
 #rv-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 4px 8px}
 #rv-body{max-height:calc(100dvh - 150px);overflow:auto;border-radius:8px;background:var(--soft)}
@@ -560,6 +573,7 @@ details.info ul{padding-left:20px}
   <div id="scan-list"></div>
   <p class="small" id="scan-save-msg" role="status"></p>
  </div>
+ <details class="card ls mt" id="guide-l"><summary><span><b>What can I claim?</b><small>What counts as a music business expense, category by category</small></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="gbody"></div></details>
  <div class="edbar ed"><button type="button" class="back" data-back="records"><i data-ic="back"></i>Expenses</button></div>
  <div class="grid ed">
   <form id="rec" class="card" autocomplete="off">
@@ -570,7 +584,8 @@ details.info ul{padding-left:20px}
     <label>Amount (€)<input id="r-amt" type="number" step="0.01" min="0" required inputmode="decimal"></label>
    </div>
    <label>Category<select id="r-cat"></select></label>
-   <p class="small" id="r-hint" style="margin:-6px 0 14px"></p>
+   <p class="small" id="r-hint" style="margin:-6px 0 4px"></p>
+   <p class="small" style="margin:0 0 14px"><a href="#guide" id="r-guide-go">What counts in each category? See the guide</a></p>
    <label>Description<input id="r-desc" required placeholder="e.g. Diesel to Dublin gig"></label>
    <label>Supplier / paid to<input id="r-party"></label>
    <div class="row">
@@ -1099,6 +1114,8 @@ const GUIDE={"Instruments & equipment": [["Instruments: guitars, keyboards, fidd
 const NOT=["Everyday clothes, shoes, haircuts and grooming, even for gigs", "Ordinary meals and coffees near home", "Buying meals or drinks for clients, venue staff or other musicians (entertainment isn't allowed in Ireland)", "Fines, parking tickets and penalty points", "Income tax, USC and PRSI payments", "Pension contributions (claimed separately on your tax return)", "Loan repayments (only the interest counts)", "The personal share of anything you also use privately"];
 $('#guide-list').innerHTML=EXP.map(c=>`<details data-c="${esc(c)}"><summary>${esc(c)}</summary><ul>${GUIDE[c][0].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${GUIDE[c][1]?`<p class="tip">${esc(GUIDE[c][1])}</p>`:''}</details>`).join('');
 $('#guide-not').innerHTML=NOT.map(t=>`<li>${esc(t)}</li>`).join('');
+$('#guide-l .gbody').innerHTML=$('#guide').innerHTML.replace(/<h3>[^<]*<\/h3>/,'').replace(/ id="guide-(list|not)"/g,'').replace(/ data-c="[^"]*"/g,'');
+$('#r-guide-go').onclick=e=>{e.preventDefault();$('#guide').scrollIntoView({behavior:'smooth',block:'start'})};
 function showHint(){const c=$('#r-cat').value,g=GUIDE[c];$('#r-hint').textContent=g?'Includes: '+g[0].slice(0,4).map(t=>t.charAt(0).toLowerCase()+t.slice(1)).join('; ')+(g[0].length>4?'…':'.'):'';$$('#guide details[data-c]').forEach(d=>d.open=d.dataset.c===c)}
 $('#r-cat').addEventListener('change',showHint);
 $('#r-photo').addEventListener('change',async e=>{const f=e.target.files[0],im=$('#r-photo-prev');$('#r-photo-name').textContent=f?f.name:'Add a photo or PDF';if(im.src)URL.revokeObjectURL(im.src);im.hidden=true;im.removeAttribute('src');if(!f)return;
