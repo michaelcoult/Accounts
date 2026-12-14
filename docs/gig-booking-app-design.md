@@ -9,7 +9,7 @@ It's built the same way as Music Accounts:
 - It's a web app (a PWA) hosted free on **GitHub Pages**. You open the link once and use *Add to Home Screen*, and from then on it opens like a normal app.
 - It works **offline**. Your database is stored **on the phone** (in IndexedDB) and never goes to a server.
 - When I update the code on GitHub, the phone picks up the new version the next time you open the app with a connection.
-- Only two features need a connection: the map tiles and AI research.
+- Only the map tiles need a connection.
 
 ## 2. What it stores
 
@@ -39,27 +39,101 @@ It's built the same way as Music Accounts:
 
 1. **Browse.** A searchable list with filter chips for **country**, region, type, genre, status and tags. You can sort by name, distance, status or next follow-up, and save filters you use often (e.g. "Festivals – Germany – not yet pitched").
 2. **Map.** Every venue that matches the current filters, as pins coloured by status. Nearby pins group together when you zoom out, and *Near me* shows what's close by. Tap a pin to open the venue's card. Uses Leaflet with OpenStreetMap maps.
-3. **Venue page.** All the details, contacts, documents and history for one venue, plus a **Research** button, and buttons to email, call or open the website.
-4. **Add / Inbox.** Add a venue by hand, or **upload a document or photo** (a festival programme, a poster, a business card, a screenshot of a listings page). The app reads it and **suggests** venues and contacts. You tick the ones you want to add.
+3. **Venue page.** All the details, contacts, documents and history for one venue, plus buttons to email, call or open the website. An *Update available* flag appears when the last import differs from something you edited.
+4. **Add / Inbox.** Add a venue by hand, or upload a document or photo (a festival programme, a poster, a business card) and attach it to a venue later. Its text becomes searchable.
 5. **Follow-ups.** What's due this week.
-6. **Settings.** Backup and restore, export, theme, and the AI key (optional).
+6. **Settings.** Import a research file, backup and restore, export, theme.
 
-## 4. Research (AI), the part to decide on
+## 4. Research: done outside the app, loaded as a file
 
-"Research who the point of contact is" needs something that can search the web, so this feature uses the **Claude API**:
+The app has **no AI in it and needs no API key**. Research happens separately, once a month, and is handed to the app as a **research file** in a fixed format.
 
-- **Research this venue:** it searches the venue's site and other public pages, then fills in missing fields (programmer's name, booking email, festival dates, booking window) **with a source link for each one**.
-- **Find new venues:** ask, for example, *"folk festivals in Brittany"* or *"arts centres in Co. Clare with a trad programme"*, and it gives you a list of candidates to tick and add.
-- **Read my document:** it pulls venues, names, emails and dates out of an uploaded photo or PDF.
+### Monthly routine
 
-Safeguards:
+1. **Run the research.** Open a Claude conversation and paste in the saved *research prompt* (kept in this repo as `research/PROMPT.md`), telling it what to cover this month, e.g. *"Update Ireland, add folk festivals in Brittany and Galicia"*. Attach any posters, programmes or business cards you've collected; it reads them and includes what it finds. It returns a file called something like `research-2027-01.json`.
+2. **Save the file** to your phone (Files, iCloud Drive or Google Drive).
+3. **Import it.** In the app, go to **Settings → Import research file**. The app checks the file and shows a **preview**: *12 new venues, 5 contacts changed, 2 marked closed*. You tap **Apply**.
 
-- **Nothing is saved automatically.** Every suggestion appears next to the current value with its source, and you accept or reject it.
-- **The key stays on your phone.** You'd paste your own Anthropic API key into Settings. It is stored only on the device and never put in GitHub.
-- **Cost:** you pay for each use on your Anthropic account. Each lookup is small, but searches add up, so set a monthly spending limit in the Anthropic Console.
-- **Contact details:** keep to contacts that are publicly listed for booking or programming. Every contact records its source, and contacts can be deleted.
+The app makes an automatic backup before every import, so an import can always be undone.
 
-**Without AI** the app still works fully: you enter details by hand, and documents are read **on the phone** with free text recognition (OCR), the same as in Accounts, which makes them searchable. What you lose is automatic web research and the "suggest records" step.
+### How an import merges with your own work
+
+The file holds only **researched facts**: names, places, websites, contacts, dates and sources. Everything **you** add stays separate and is never overwritten by an import: status, notes, activity log, follow-ups, priority, tags and documents.
+
+| Situation | What happens |
+|---|---|
+| Venue is new | Added, with status *To research* |
+| Venue already exists (matched by its `id`) | Researched fields are updated |
+| You edited one of those fields yourself | Your value is kept, and the venue is flagged *Update available* so you can compare the two |
+| Venue missing from the file | **Left alone.** A file can cover just one country, so a venue is never deleted just because a file leaves it out |
+| File marks a venue `"closed": true` | It's marked closed and hidden from the default filters, but not deleted |
+| File is invalid or the wrong version | Rejected with a plain-English reason, and nothing is changed |
+
+### The research file format (version 1)
+
+The file is JSON, readable by people and easy for Claude to produce exactly. Shape (the values here are placeholders):
+
+```json
+{
+  "format": "gig-finder-research",
+  "version": 1,
+  "generated": "2027-01-05",
+  "coverage": "Ireland (full refresh); France: Brittany folk festivals",
+  "venues": [
+    {
+      "id": "fr-bretagne-example-festival",
+      "name": "Example Festival",
+      "type": "festival",
+      "genres": ["irish-trad", "folk", "celtic"],
+      "country": "FR",
+      "region": "Brittany",
+      "town": "Exampleville",
+      "address": "…",
+      "lat": 47.75, "lng": -3.36,
+      "website": "https://…",
+      "email": "…", "phone": "…",
+      "capacity": 2000,
+      "festival_dates": "Early August",
+      "booking_window": "Programme set by January",
+      "description": "One or two lines on what they programme.",
+      "contacts": [
+        {
+          "id": "fr-bretagne-example-festival--programmer",
+          "name": "…", "role": "Programmer",
+          "email": "…", "phone": "…",
+          "source": "https://…", "checked": "2027-01-03"
+        }
+      ],
+      "sources": ["https://…"],
+      "checked": "2027-01-03",
+      "closed": false
+    }
+  ]
+}
+```
+
+Rules the prompt makes Claude follow, which the app also checks:
+
+- **`id` is permanent:** country code + region + a short name, lowercase with hyphens. It must stay the same every month, so the app can match the venue to the one already on your phone.
+- **Fixed lists:**
+  - `type`: `venue`, `festival`, `arts-centre`, `folk-club`, `session-pub`, `promoter`, `cultural-centre`.
+  - `genres`: `irish-trad`, `folk`, `world`, `celtic`, `acoustic`.
+  - `country`: a two-letter ISO code, e.g. `IE`, `GB`, `FR`, `DE`, `US`.
+- **Every contact has a `source` and a `checked` date.** Leave a field out rather than guess.
+- Only publicly listed booking or programming contacts.
+
+### Documents and photos
+
+- **In the app:** attach photos and PDFs to a venue or to the Inbox. The phone reads their text for free (OCR, as in Accounts), so it's searchable.
+- **For research:** include them in your monthly Claude conversation, and what's in them comes back in the next research file.
+
+### Why a file, not a download from GitHub
+
+The app could fetch the file from the GitHub repo automatically. But on a free plan the repo is public, so names and emails would be public too. **Importing the file from your phone keeps the contact data private.**
+
+### Optional later
+
+A monthly **scheduled task** could run the research for you and leave the file ready to download. You'd still review it and import it by hand.
 
 ## 5. Keeping your data safe
 
@@ -79,6 +153,6 @@ Safeguards:
 | 1 | Database, Browse with search and filters, venue/contact/activity forms, follow-ups, backup/export/import. Installable and offline. |
 | 2 | Map with status pins, filters, Near me, and finding map positions from addresses |
 | 3 | Documents: upload, attach, on-phone text recognition, Inbox |
-| 4 | AI research: research a venue, find venues, read documents, review-before-save |
+| 4 | Research file: the format (plus a checker), the research prompt, Import with preview and merge, and an *Update available* comparison |
 
 Each stage is usable on its own, so you can start entering venues after stage 1.
