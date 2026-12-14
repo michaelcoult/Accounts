@@ -144,7 +144,7 @@ A monthly **scheduled task** could run the research for you and leave the file r
 ## 6. Hosting notes
 
 - **Its own GitHub repository** (recommended), at its own address, e.g. `michaelcoult.github.io/gig-finder`.
-- On a free GitHub plan, Pages needs the repo to be **public**. That only makes the app's *code* public. **Your venue data and API key are never in the repo.**
+- On a free GitHub plan, Pages needs the repo to be **public**. That only makes the app's *code* public. **Your venue data is never in the repo.**
 
 ## 7. Build in stages
 
