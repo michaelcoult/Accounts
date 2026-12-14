@@ -370,6 +370,16 @@ details.info ul{padding-left:20px}
 #snd textarea{font-size:15px;line-height:1.45}
 #snd .kind{background:none;border:0;padding:0;color:var(--acc);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px}
 .rep{color:var(--acc);font-weight:600}
+#rv{width:min(96vw,900px);max-width:none;padding:12px 12px 8px}
+#rv-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 4px 8px}
+#rv-body{max-height:calc(100dvh - 150px);overflow:auto;border-radius:8px;background:var(--soft)}
+#rv-body img{display:block;width:100%;height:auto;margin:0 auto 10px;background:#fff;cursor:zoom-in}
+#rv-body.z img{width:220%;max-width:none;cursor:zoom-out}
+#rv-body .pn{margin:8px 10px 4px;font-size:13px;color:var(--mute)}
+.rcv{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.rcv .link{font-size:14px}
+.rc pre{white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;background:var(--soft);padding:8px;border-radius:8px;margin:6px 0 0}
+#r-photo-prev{cursor:zoom-in}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -800,7 +810,7 @@ details.info ul{padding-left:20px}
 </nav>
 <dialog id="pv" aria-label="Invoice preview"><div class="paper" id="pv-paper"></div><div class="btns"><button id="pv-pdf" class="pri">Download PDF</button><button id="pv-x">Close</button></div></dialog>
 <div id="toast" hidden role="status"><span id="toast-t"></span><button id="toast-b" hidden>Undo</button></div>
-<dialog id="rv" style="max-width:min(92vw,720px)"><img id="rv-img" alt="Receipt photo" style="display:block;max-width:100%;max-height:75vh;margin:0 auto 12px"><div class="btns"><button id="rv-x" class="pri">Close</button></div></dialog>
+<dialog id="rv" aria-labelledby="rv-t"><div id="rv-head"><b id="rv-t">Receipt</b><span class="small">Tap the page to zoom</span></div><div id="rv-body"></div><div class="btns"><button id="rv-x" class="pri">Close</button></div></dialog>
 <dialog id="cam" aria-label="Live camera"><div class="vf"><video id="cam-v" playsinline muted></video><div class="guide"></div><div class="flash" id="cam-flash"></div></div>
  <p class="small" id="cam-msg" role="status" style="margin:10px 0 0">Starting the camera…</p>
  <div class="btns"><button id="cam-shot" class="pri" disabled>Capture</button><button id="cam-flip">Switch camera</button><button id="cam-torch" hidden>Light on</button><button id="cam-done">Done</button></div></dialog>
@@ -1091,7 +1101,10 @@ $('#guide-list').innerHTML=EXP.map(c=>`<details data-c="${esc(c)}"><summary>${es
 $('#guide-not').innerHTML=NOT.map(t=>`<li>${esc(t)}</li>`).join('');
 function showHint(){const c=$('#r-cat').value,g=GUIDE[c];$('#r-hint').textContent=g?'Includes: '+g[0].slice(0,4).map(t=>t.charAt(0).toLowerCase()+t.slice(1)).join('; ')+(g[0].length>4?'…':'.'):'';$$('#guide details[data-c]').forEach(d=>d.open=d.dataset.c===c)}
 $('#r-cat').addEventListener('change',showHint);
-$('#r-photo').addEventListener('change',e=>{const f=e.target.files[0],im=$('#r-photo-prev');$('#r-photo-name').textContent=f?f.name:'Add a photo or PDF';if(im.src)URL.revokeObjectURL(im.src);if(f&&!/pdf/i.test(f.type||f.name)){im.src=URL.createObjectURL(f);im.hidden=false}else{im.hidden=true;im.removeAttribute('src')}});
+$('#r-photo').addEventListener('change',async e=>{const f=e.target.files[0],im=$('#r-photo-prev');$('#r-photo-name').textContent=f?f.name:'Add a photo or PDF';if(im.src)URL.revokeObjectURL(im.src);im.hidden=true;im.removeAttribute('src');if(!f)return;
+ if(!isPdf(f)){im.src=URL.createObjectURL(f);im.hidden=false;return}
+ try{const doc=await openPdf(f),b=await pdfPageJpeg(doc,1,900);if($('#r-photo').files[0]!==f)return;im.src=URL.createObjectURL(b);im.hidden=false;$('#r-photo-name').textContent=f.name+(doc.numPages>1?' ('+doc.numPages+' pages)':'')+' · tap the picture to view'}catch(err){}});
+$('#r-photo-prev').onclick=()=>{const f=$('#r-photo').files[0];if(f)showDoc(f,isPdf(f),f.name)};
 function resetRec(){editingRec=null;$('#rec').reset();$('#r-photo-name').textContent='Add a photo or PDF';$('#r-photo-prev').hidden=true;$('#r-date').value=today();$('#r-pct').value=100;$('#rec-title').textContent='Add an expense';$('#r-save').textContent='Save expense';$('#r-cancel').hidden=true;$('#r-hint').textContent='';$('#r-photo-now').hidden=true;repHint()}
 $('#r-cancel').onclick=()=>{resetRec();$('#rec-msg').textContent='';location.hash='records'};
 function loadRec(x){
@@ -1491,11 +1504,25 @@ async function openPdf(data){const L=await pdfLib();return L.getDocument({data:n
 async function pdfPageJpeg(doc,n,max=1800){const pg=await doc.getPage(n),v0=pg.getViewport({scale:1}),k=Math.min(3,max/Math.max(v0.width,v0.height)),v=pg.getViewport({scale:k});
  const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
  await pg.render({canvasContext:g,viewport:v}).promise;return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('could not draw the PDF')),'image/jpeg',.85))}
-async function pdfText(doc){let t='';for(let i=1;i<=Math.min(doc.numPages,6);i++){const c=await(await doc.getPage(i)).getTextContent();let line='',lastY=null;for(const it of c.items){const y=it.transform?Math.round(it.transform[5]):0;if(lastY!==null&&Math.abs(y-lastY)>2){t+=line.trim()+'\n';line=''}line+=it.str+(it.hasEOL?' ':' ');lastY=y}t+=line.trim()+'\n\n'}return t.replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim()}
+async function pdfPages(doc){const out=[];for(let i=1;i<=Math.min(doc.numPages,6);i++){let t='';const c=await(await doc.getPage(i)).getTextContent();let line='',lastY=null;for(const it of c.items){const y=it.transform?Math.round(it.transform[5]):0;if(lastY!==null&&Math.abs(y-lastY)>2){t+=line.trim()+'\n';line=''}line+=it.str+(it.hasEOL?' ':' ');lastY=y}t+=line.trim();out.push(t.replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim())}return out}
+async function pdfText(doc){return (await pdfPages(doc)).join('\n\n')}
 function receiptNames(list){const m=new Map(),used=new Set();list.filter(x=>x.receipt).forEach(x=>{let b=(x.date+' '+(x.party||x.desc||'receipt')+' '+(+x.amt).toFixed(2)).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').trim().slice(0,90),ext=x.receiptType==='pdf'?'.pdf':'.jpg',n=b+ext,i=2;while(used.has(n.toLowerCase()))n=b+' ('+(i++)+')'+ext;used.add(n.toLowerCase());m.set(x.id,n)});return m}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-rv]');if(!b)return;e.preventDefault();const img=$('#rv-img'),pdf=b.dataset.rt==='pdf';
- img.removeAttribute('src');img.alt=pdf?'Loading the PDF…':'Loading the photo…';$('#rv').showModal();
- try{const blob=await getReceipt(b.dataset.rv);img.src=URL.createObjectURL(pdf?await pdfPageJpeg(await openPdf(blob),1):blob);img.alt=pdf?'Receipt PDF, first page':'Receipt photo'}catch(err){img.alt='This receipt could not be shown here.'}});
+let rvUrls=[],rvRun=0;
+async function showDoc(blob,pdf,title){
+ const d=$('#rv'),body=$('#rv-body'),run=++rvRun;rvUrls.forEach(u=>URL.revokeObjectURL(u));rvUrls=[];body.classList.remove('z');
+ $('#rv-t').textContent=title||(pdf?'Receipt PDF':'Receipt photo');body.innerHTML='<p class="pn">Loading…</p>';if(!d.open)d.showModal();body.scrollTop=0;
+ try{if(!pdf){const u=URL.createObjectURL(blob);rvUrls.push(u);body.innerHTML=`<img src="${u}" alt="Receipt photo">`;return}
+  const doc=await openPdf(blob),n=doc.numPages,mx=Math.min(n,12);if(run!==rvRun)return;body.innerHTML='';
+  for(let i=1;i<=mx;i++){const u=URL.createObjectURL(await pdfPageJpeg(doc,i,2000));if(run!==rvRun){URL.revokeObjectURL(u);return}rvUrls.push(u);
+   body.insertAdjacentHTML('beforeend',(n>1?`<p class="pn">Page ${i} of ${n}</p>`:'')+`<img src="${u}" alt="Page ${i} of the PDF">`)}
+  if(n>mx)body.insertAdjacentHTML('beforeend',`<p class="pn">Only the first ${mx} of ${n} pages are shown here.</p>`);
+  $('#rv-t').textContent=(title||'Receipt PDF')+(n>1?' ('+n+' pages)':'')}
+ catch(e){if(run===rvRun)body.innerHTML='<p class="pn">This receipt could not be shown here.</p>'}}
+$('#rv-body').addEventListener('click',e=>{if(e.target.tagName==='IMG'){const b=$('#rv-body'),r=e.target.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;b.classList.toggle('z');
+ if(b.classList.contains('z')){const im=e.target;b.scrollLeft=im.offsetWidth*fx-b.clientWidth/2;b.scrollTop=im.offsetTop+im.offsetHeight*fy-b.clientHeight/2}}});
+$('#rv').addEventListener('close',()=>{rvRun++;rvUrls.forEach(u=>URL.revokeObjectURL(u));rvUrls=[];$('#rv-body').innerHTML=''});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-rv]');if(!b)return;e.preventDefault();const pdf=b.dataset.rt==='pdf';
+ try{await showDoc(await getReceipt(b.dataset.rv),pdf)}catch(err){$('#rv-body').innerHTML='<p class="pn">This receipt could not be found on this phone.</p>';if(!$('#rv').open)$('#rv').showModal()}});
 $('#rv-x').onclick=()=>$('#rv').close();
 const PAYS=['Card','Cash','Bank transfer','PayPal / Revolut','Direct debit'];
 if(matchMedia('(pointer:coarse)').matches){$('#scan-cam-l').hidden=false;$('#scan-cam-tip').hidden=false}
@@ -1567,18 +1594,20 @@ async function ocr(src,s,label){
 function renderScanStatus(s){const el=document.querySelector(`#scan-list .rc[data-s="${s.k}"] p`);if(el&&s.status==='reading')el.textContent=s.msg||'Reading the receipt…'}
 async function readLocal(s,f){
  const stop=()=>{if(scanCtl&&scanCtl.signal.aborted)throw {code:'cancelled'}};
- let text='';s.msg='Getting the reading tool ready…';
+ let text='',pages=[];s.msg='Getting the reading tool ready…';
  if(isPdf(f)){
   s.pdf=f;let doc;try{doc=await openPdf(f)}catch(e){throw new Error(e&&e.name==='PasswordException'?'this PDF is password protected':'this PDF could not be opened')}
-  s.blob=await pdfPageJpeg(doc,1,900);s.url=URL.createObjectURL(s.blob);renderScans();
-  text=await pdfText(doc);
-  if(text.replace(/\s/g,'').length<=40){text='';const mx=Math.min(doc.numPages,2);for(let i=1;i<=mx;i++){stop();text+=await ocr(await pdfPageJpeg(doc,i,2400),s,mx>1?'Reading page '+i:'')+'\n'}}
+  s.pages=doc.numPages;s.blob=await pdfPageJpeg(doc,1,900);s.url=URL.createObjectURL(s.blob);renderScans();
+  pages=await pdfPages(doc);text=pages.join('\n\n');
+  if(text.replace(/\s/g,'').length<=40){pages=[];const mx=Math.min(doc.numPages,4);for(let i=1;i<=mx;i++){stop();pages.push(await ocr(await pdfPageJpeg(doc,i,2400),s,mx>1?'Reading page '+i+' of '+mx:''))}text=pages.join('\n\n')}
  }else{
   s.blob=await shrink(f);s.url=URL.createObjectURL(s.blob);renderScans();stop();
   text=await ocr(f,s);
  }
  stop();s.msg='';s.text=text;
- const r=parseReceipt(text);return r?[r]:[]}
+ if(pages.length>1){const per=pages.map((t,i)=>[parseReceipt(t),i]).filter(([r])=>r&&r.total>0&&!r.guess);
+  if(per.length>=2&&new Set(per.map(([r])=>r.total)).size>1)return per.map(([r,i])=>({...r,flag:'Page '+(i+1)+' of '+pages.length,note:'Each page of this PDF has its own total, so each is listed as a separate expense. If it is really one receipt, untick the extra ones and fix the total. '+r.note}))}
+ const r=parseReceipt(text);if(r&&pages.length>1)r.note=(r.note+' Read all '+pages.length+' pages; tap "View the PDF" to check.').trim();return r?[r]:[]}
 const SHOPS=[
  [/circle ?k|applegreen|maxol|texaco|topaz|\besso\b|\bshell\b|emo oil|top oil|great gas|inver\b/i,'Travel & motor','Fuel'],
  [/irish rail|iarnr[oó]d|bus [eé]ireann|dublin bus|luas|leap card|go-?ahead|citylink|aircoach|eflow|easytrip|apcoa|q-?park|parking|ryanair|aer lingus|\btaxi\b|freenow|uber\b/i,'Travel & motor',''],
@@ -1640,7 +1669,7 @@ function parseReceipt(text){
  const cur=/£|gbp/i.test(raw)&&!/€|eur\b/i.test(raw)?'GBP':/\$|usd/i.test(raw)&&!/€|eur\b/i.test(raw)?'USD':'EUR';
  if(!amt&&!date&&!party)return null;
  const note=['Read on this phone: please check the details against the photo.',guess?'No "Total" line was found, so the total is a best guess.':''].filter(Boolean).join(' ');
- return {date,supplier:party,total:amt,currency:cur,description:desc,category:cat,capital,method,ref,note}}
+ return {date,supplier:party,total:amt,currency:cur,description:desc,category:cat,capital,method,ref,note,guess}}
 async function readScan(s,f){
  try{
   s.status='reading';renderScans();
@@ -1648,7 +1677,7 @@ async function readScan(s,f){
   out=await readLocal(s,f);
   const arr=Array.isArray(out)?out:out&&typeof out==='object'?[out]:[];
   s.items=arr.map(o=>{const amt=r2(Math.abs(+o.total||0));const date=pDate(o.date)||'';const cat=EXP.includes(o.category)?o.category:catFrom('expense',[o.description,o.supplier].join(' '),amt)[0];
-   return {k:uid(),on:true,date,amt,party:cellText(o.supplier).slice(0,80),desc:cellText(o.description).slice(0,120),cat,capital:!!o.capital,pct:100,method:PAYS.includes(o.method)?o.method:'Card',ref:cellText(o.ref).slice(0,60),note:cellText(o.note).slice(0,200),cur:cellText(o.currency).toUpperCase()||'EUR',flag:''}});
+   return {k:uid(),on:true,date,amt,party:cellText(o.supplier).slice(0,80),desc:cellText(o.description).slice(0,120),cat,capital:!!o.capital,pct:100,method:PAYS.includes(o.method)?o.method:'Card',ref:cellText(o.ref).slice(0,60),note:cellText(o.note).slice(0,200),cur:cellText(o.currency).toUpperCase()||'EUR',flag:'',tag:cellText(o.flag||'').slice(0,40)}});
   if(!s.items.length){s.status='error';s.msg="Couldn't find a receipt in this photo. Try a clearer, flatter photo in good light."}else s.status='done';
   checkScans();
  }catch(e){
@@ -1667,15 +1696,18 @@ function checkScans(){
   seen.add(key)}));
 }
 const sel=(arr,v)=>arr.map(c=>`<option${c===v?' selected':''}>${esc(c)}</option>`).join('');
-function itemHTML(s,it){return `<div class="rc${it.on&&!it.saved?'':' off'}" data-s="${s.k}" data-i="${it.k}">${s.url?`<img src="${s.url}" alt="Receipt photo" data-big="${s.k}">`:'<div></div>'}<div>
- <div class="top">${it.saved?'<b>Saved</b>':`<label class="chk" style="margin:0"><input type="checkbox" data-f="on"${it.on?' checked':''}> Save this one</label>`}<span class="small">${esc(s.name)}</span>${it.flag?`<span class="flag">${esc(it.flag)}</span>`:''}</div>
+function scanThumb(s){return s.url?`<div class="rcv"><img src="${s.url}" alt="Receipt" data-big="${s.k}"><button type="button" class="link" data-big="${s.k}">${s.pdf?'View the PDF'+(s.pages>1?' ('+s.pages+' pages)':''):'View the photo'}</button></div>`:'<div></div>'}
+function itemHTML(s,it){const first=s.items[0]===it;return `<div class="rc${it.on&&!it.saved?'':' off'}" data-s="${s.k}" data-i="${it.k}">${scanThumb(s)}<div>
+ <div class="top">${it.saved?'<b>Saved</b>':`<label class="chk" style="margin:0"><input type="checkbox" data-f="on"${it.on?' checked':''}> Save this one</label>`}<span class="small">${esc(s.name)}</span>${it.tag?`<b class="small">${esc(it.tag)}</b>`:''}${it.flag?`<span class="flag">${esc(it.flag)}</span>`:''}</div>
  <div class="f"><label>Date<input type="date" data-f="date" value="${esc(it.date)}"></label><label>Total (€)<input type="number" step="0.01" min="0" data-f="amt" value="${esc(it.amt)}"></label>
  <label>Shop / supplier<input data-f="party" value="${esc(it.party)}"></label><label>What was bought<input data-f="desc" value="${esc(it.desc)}"></label>
  <label>Category<select data-f="cat">${sel(EXP,it.cat)}</select></label><label>Business use %<input type="number" min="0" max="100" data-f="pct" value="${esc(it.pct)}"></label>
  <label>Paid by<select data-f="method">${sel(PAYS,it.method)}</select></label><label>Receipt no.<input data-f="ref" value="${esc(it.ref)}"></label></div>
- <label class="chk" style="margin:2px 0 0"><input type="checkbox" data-f="capital"${it.capital?' checked':''}> Capital item</label>${it.note?`<p class="small" style="margin:6px 0 0">Note: ${esc(it.note)}</p>`:''}</div></div>`}
+ <label class="chk" style="margin:2px 0 0"><input type="checkbox" data-f="capital"${it.capital?' checked':''}> Capital item</label>${it.note?`<p class="small" style="margin:6px 0 0">Note: ${esc(it.note)}</p>`:''}
+ ${it.saved?'':`<div class="btns" style="margin:8px 0 0"><button type="button" class="link" data-split="${it.k}">+ Another item from this receipt</button>${s.items.length>1?`<button type="button" class="link bad" data-delit="${it.k}">Remove this one</button>`:''}</div>`}
+ ${first&&s.text?`<details class="info" style="margin:6px 0 0"><summary>See the text it read</summary><pre>${esc(String(s.text).slice(0,4000))}</pre></details>`:''}</div></div>`}
 function renderScans(){
- $('#scan-list').innerHTML=scans.map(s=>s.status==='done'?s.items.map(it=>itemHTML(s,it)).join(''):`<div class="rc${s.status==='error'?' off':''}" data-s="${s.k}">${s.url?`<img src="${s.url}" alt="Receipt photo" data-big="${s.k}">`:'<div></div>'}<div><div class="top"><span class="small">${esc(s.name)}</span></div><p style="margin:0">${s.status==='waiting'?'Waiting…':s.status==='reading'?esc(s.msg||'Reading the receipt…'):esc(s.msg)}</p>${s.status==='error'?`<button class="link" data-rm="${s.k}">Remove</button>`:''}</div></div>`).join('');
+ $('#scan-list').innerHTML=scans.map(s=>s.status==='done'?s.items.map(it=>itemHTML(s,it)).join(''):`<div class="rc${s.status==='error'?' off':''}" data-s="${s.k}">${scanThumb(s)}<div><div class="top"><span class="small">${esc(s.name)}</span></div><p style="margin:0">${s.status==='waiting'?'Waiting…':s.status==='reading'?esc(s.msg||'Reading the receipt…'):esc(s.msg)}</p>${s.status==='error'?`<button class="link" data-rm="${s.k}">Remove</button>`:''}</div></div>`).join('');
  const its=scans.flatMap(s=>s.items.filter(i=>!i.saved)),on=its.filter(i=>i.on),wait=scans.filter(s=>s.status==='waiting'||s.status==='reading').length;
  $('#scan-sum').textContent=(wait?`Reading ${wait} photo${wait===1?'':'s'}… `:'')+(its.length?`${on.length} of ${its.length} receipt${its.length===1?'':'s'} ticked, ${eur(on.reduce((a,i)=>a+i.amt,0))} in total.`:'');
  $('#scan-save').disabled=!on.length;
@@ -1685,7 +1717,11 @@ $('#scan-list').addEventListener('change',e=>{const c=e.target.closest('.rc');if
  it[f]=e.target.type==='checkbox'?e.target.checked:f==='amt'?r2(e.target.value):f==='pct'?Math.max(0,Math.min(100,+e.target.value||0)):e.target.value;
  if(f==='on'||f==='date'||f==='amt'){if(f!=='on')checkScans();renderScans()}else renderScanSumOnly()});
 function renderScanSumOnly(){const its=scans.flatMap(s=>s.items.filter(i=>!i.saved)),on=its.filter(i=>i.on);$('#scan-sum').textContent=`${on.length} of ${its.length} receipt${its.length===1?'':'s'} ticked, ${eur(on.reduce((a,i)=>a+i.amt,0))} in total.`}
-$('#scan-list').addEventListener('click',e=>{const big=e.target.closest('[data-big]');if(big){const s=scans.find(x=>x.k===big.dataset.big);if(s){$('#rv-img').src=s.url;$('#rv').showModal()}return}
+$('#scan-list').addEventListener('click',e=>{const big=e.target.closest('[data-big]');if(big){const s=scans.find(x=>x.k===big.dataset.big);if(s)showDoc(s.pdf||s.blob,!!s.pdf,s.name);return}
+ const sp=e.target.closest('[data-split],[data-delit]');if(sp){const c=sp.closest('.rc'),s=scans.find(x=>x.k===c.dataset.s);if(!s)return;const i=s.items.findIndex(x=>x.k===c.dataset.i);if(i<0)return;
+  if(sp.dataset.split)s.items.splice(i+1,0,{...s.items[i],k:uid(),amt:0,desc:'',on:true,saved:false,capital:false,flag:'',tag:'Extra item',note:'Enter this item\'s amount, then lower the total on the item above by the same amount so nothing is counted twice.'});
+  else s.items.splice(i,1);
+  renderScans();return}
  const rm=e.target.closest('[data-rm]');if(rm){scans=scans.filter(x=>x.k!==rm.dataset.rm);renderScans()}});
 $('#scan-stop').onclick=()=>{scanCtl?.abort();scanQ.forEach(([q])=>{q.status='error';q.msg='Stopped before this one was read.'});scanQ=[];renderScans()};
 $('#scan-clear').onclick=async()=>{const left=scans.some(s=>s.items.some(i=>!i.saved));if(left&&!await ask('Clear all receipts from this list? Ones you have not saved will be lost.'))return;scanCtl?.abort();scanQ=[];scans.forEach(s=>s.url&&URL.revokeObjectURL(s.url));scans=[];$('#scan-save-msg').textContent='';renderScans()};
