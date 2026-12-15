@@ -397,6 +397,10 @@ details.info ul{padding-left:20px}
 .rcv .link{font-size:14px}
 .rc pre{white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;background:var(--soft);padding:8px;border-radius:8px;margin:6px 0 0}
 #r-photo-prev{cursor:zoom-in}
+.ab h1{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#status{flex:0 1 auto;min-width:0;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+#r-read{margin:-6px 0 12px;padding:10px 12px;border-radius:10px;background:var(--soft)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -600,8 +604,9 @@ details.info ul{padding-left:20px}
    <p class="small" id="r-rep-h" hidden style="margin:-6px 0 14px">The app adds a copy by itself on the same day each month or year, with no receipt attached. If the date is in the past, any missed ones are added straight away. To stop it, open any of them and choose "Doesn't repeat".</p>
    <label class="chk"><input id="r-cap" type="checkbox"> Capital item (instrument or equipment kept for years)</label>
    <label style="margin-top:12px">Receipt or reference no.<input id="r-ref" placeholder="e.g. receipt number, order no."></label>
-   <div id="r-photo-l" class="filepick"><span class="fl">Receipt photo or PDF (optional)</span><label class="pickbtn alt2"><i data-ic="camera"></i><span id="r-photo-name">Add a photo or PDF</span><input id="r-photo" type="file" accept="image/*,application/pdf,.pdf"></label><img id="r-photo-prev" hidden alt="The receipt you chose"></div>
+   <div id="r-photo-l" class="filepick"><span class="fl">Receipt photo or PDF (optional): the app reads it and fills in the details</span><label class="pickbtn alt2"><i data-ic="camera"></i><span id="r-photo-name">Add a photo or PDF</span><input id="r-photo" type="file" accept="image/*,application/pdf,.pdf"></label><img id="r-photo-prev" hidden alt="The receipt you chose"></div>
    <p class="small" id="r-photo-now" hidden style="margin:-6px 0 12px"></p>
+   <p class="small" id="r-read" role="status" hidden></p>
    <label>Notes<textarea id="r-notes" rows="2"></textarea></label>
    <div class="btns">
     <button class="pri" type="submit" id="r-save">Save expense</button>
@@ -893,7 +898,7 @@ function localSave(){try{localStorage.setItem(LK,JSON.stringify({entries,invoice
 var dbxHead=null;const setStatusD=(t,w)=>setStatus(t+(dbxHead?' Dropbox: '+dbxHead.t:''),w||!!(dbxHead&&dbxHead.w));
 function backupDays(){let t='';try{t=localStorage.getItem('mcm-last-backup')||''}catch(e){}return t?Math.round((Date.parse(today())-Date.parse(t))/864e5):null}
 function storageNote(){const days=backupDays();let warn=days===null||days>30;
- const parts=[days===null?'No backup yet':days>30?'Backup due':'Backed up '+(days<=0?'today':days===1?'yesterday':days+' days ago')];
+ const narrow=innerWidth<500;const parts=[days===null?'No backup yet':days>30?'Backup due':narrow&&days<=1?'Backed up':'Backed up '+(days<=0?'today':days===1?'yesterday':days+(narrow?'d ago':' days ago'))];
  if(dbxHead){parts.push(dbxHead.w?'Dropbox problem':/sending/.test(dbxHead.t)?'Sending to Dropbox…':'Dropbox ✓');warn=warn||!!dbxHead.w}
  setStatus(parts.join(' · '),warn);$('#status').href=dbxHead&&dbxHead.w?'#settings/dropbox':'#settings/backup';return;
  setStatusD(days===null?'Saved on this device only. Make a backup (My details page).':days>30?'Saved on this device. Last backup '+days+' days ago: time for a new one.':'Saved on this device. Last backup '+(days<=0?'today':days===1?'yesterday':days+' days ago')+'.',days===null||days>30)}
@@ -1133,15 +1138,41 @@ $('#guide-l .gbody').innerHTML=$('#guide').innerHTML.replace(/<h3>[^<]*<\/h3>/,'
 $('#r-guide-go').onclick=e=>{e.preventDefault();$('#guide').scrollIntoView({behavior:'smooth',block:'start'})};
 function showHint(){const c=$('#r-cat').value,g=GUIDE[c];$('#r-hint').textContent=g?'Includes: '+g[0].slice(0,4).map(t=>t.charAt(0).toLowerCase()+t.slice(1)).join('; ')+(g[0].length>4?'…':'.'):'';$$('#guide details[data-c]').forEach(d=>d.open=d.dataset.c===c)}
 $('#r-cat').addEventListener('change',showHint);
-$('#r-photo').addEventListener('change',async e=>{const f=e.target.files[0],im=$('#r-photo-prev');$('#r-photo-name').textContent=f?f.name:'Add a photo or PDF';if(im.src)URL.revokeObjectURL(im.src);im.hidden=true;im.removeAttribute('src');if(!f)return;
+$('#r-photo').addEventListener('change',async e=>{const f=e.target.files[0],im=$('#r-photo-prev');$('#r-photo-name').textContent=f?f.name:'Add a photo or PDF';if(im.src)URL.revokeObjectURL(im.src);im.hidden=true;im.removeAttribute('src');if(!f){recRead++;$('#r-read').hidden=true;return}readIntoForm(f);
  if(!isPdf(f)){im.src=URL.createObjectURL(f);im.hidden=false;return}
  try{const doc=await openPdf(f),b=await pdfPageJpeg(doc,1,900);if($('#r-photo').files[0]!==f)return;im.src=URL.createObjectURL(b);im.hidden=false;$('#r-photo-name').textContent=f.name+(doc.numPages>1?' ('+doc.numPages+' pages)':'')+' · tap the picture to view'}catch(err){}});
 $('#r-photo-prev').onclick=()=>{const f=$('#r-photo').files[0];if(f)showDoc(f,isPdf(f),f.name)};
-function resetRec(){editingRec=null;$('#rec').reset();$('#r-photo-name').textContent='Add a photo or PDF';$('#r-photo-prev').hidden=true;$('#r-date').value=today();$('#r-pct').value=100;$('#rec-title').textContent='Add an expense';$('#r-save').textContent='Save expense';$('#r-cancel').hidden=true;$('#r-hint').textContent='';$('#r-photo-now').hidden=true;repHint()}
+let recRead=0;const recTouched=new Set();
+$('#rec').addEventListener('input',e=>{if(e.target.id&&e.target.id!=='r-photo')recTouched.add(e.target.id)});
+$('#rec').addEventListener('change',e=>{if(e.target.id&&e.target.id!=='r-photo')recTouched.add(e.target.id)});
+async function readIntoForm(f){
+ const run=++recRead,el=$('#r-read'),s={k:'form-'+run,msg:''};el.hidden=false;el.textContent='Reading the receipt to fill in the details…';
+ const tick=setInterval(()=>{if(run===recRead&&s.msg)el.textContent=s.msg},300);
+ try{const out=await readLocal(s,f);if(s.url)URL.revokeObjectURL(s.url);if(run!==recRead)return;const o=out&&out[0];
+  if(!o){el.textContent="Couldn't find the details on this receipt. Fill them in yourself; the file will still be saved with the expense.";return}
+  const ed=!!editingRec,free=id=>ed?!String($('#'+id).value).trim():!recTouched.has(id),filled=[];
+  const set=(id,v,label)=>{if(v===''||v==null||!free(id))return;$('#'+id).value=v;filled.push(label)};
+  const amt=r2(Math.abs(+o.total||0)),dt=pDate(o.date)||'';
+  if(dt&&(ed?!$('#r-date').value:!recTouched.has('r-date'))){$('#r-date').value=dt;filled.push('date')}
+  if(amt)set('r-amt',amt,'total');
+  set('r-party',cellText(o.supplier).slice(0,80),'supplier');
+  set('r-desc',cellText(o.description).slice(0,120),'description');
+  if(!ed&&!recTouched.has('r-cat')){const cat=EXP.includes(o.category)?o.category:catFrom('expense',[o.description,o.supplier].join(' '),amt)[0];$('#r-cat').value=cat;showHint();filled.push('category')}
+  if(!ed&&!recTouched.has('r-method')&&PAYS.includes(o.method)){$('#r-method').value=o.method;filled.push('how you paid')}
+  set('r-ref',cellText(o.ref).slice(0,60),'receipt number');
+  if(o.capital&&!ed&&!recTouched.has('r-cap')){$('#r-cap').checked=true;filled.push('capital item')}
+  const cur=String(o.currency||'EUR').toUpperCase();
+  el.textContent=(filled.length?'Filled in from the receipt: '+filled.join(', ')+'. Please check them against the receipt before saving.':'Read the receipt; your own entries were left as they are.')
+   +(cur!=='EUR'?' This receipt looks like it is in '+cur+', so enter the amount in euro.':'')
+   +(out.length>1?' This PDF seems to hold '+out.length+' separate receipts and only the first was used. To add them all, use "Scan receipts" on the Expenses page.':'')
+   +(!dt?' No date was found, so check the date.':'')+(!amt?' No total was found, so enter the amount.':'')}
+ catch(e){if(run===recRead)el.textContent=e&&e.code==='cancelled'?'':"Couldn't read it ("+((e&&e.message)||'unknown problem')+'). Fill in the details yourself; the file will still be saved with the expense.'}
+ finally{clearInterval(tick)}}
+function resetRec(){editingRec=null;$('#rec').reset();$('#r-photo-name').textContent='Add a photo or PDF';$('#r-photo-prev').hidden=true;$('#r-date').value=today();$('#r-pct').value=100;$('#rec-title').textContent='Add an expense';$('#r-save').textContent='Save expense';$('#r-cancel').hidden=true;$('#r-hint').textContent='';$('#r-photo-now').hidden=true;repHint();recTouched.clear();recRead++;$('#r-read').hidden=true}
 $('#r-cancel').onclick=()=>{resetRec();$('#rec-msg').textContent='';location.hash='records'};
 function loadRec(x){
  editingRec=x.id;$('#r-date').value=x.date||'';$('#r-amt').value=x.amt??'';$('#r-cat').value=x.cat;$('#r-desc').value=x.desc||'';$('#r-party').value=x.party||'';$('#r-pct').value=x.pct??100;$('#r-cap').checked=!!x.capital;$('#r-ref').value=x.ref||'';$('#r-notes').value=x.notes||'';$('#r-method').value=x.method||'Card';{const ls=x.series?entries.filter(e=>e.series===x.series).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]:x;$('#r-rep').value=(ls&&ls.repeat)||''}repHint();showHint();if(x.receipt){const n=$('#r-photo-now');n.hidden=false;n.innerHTML='Receipt '+(x.receiptType==='pdf'?'PDF':'photo')+' saved. <button type="button" class="link" data-rv="'+esc(x.receipt)+'" data-rt="'+(x.receiptType==='pdf'?'pdf':'')+'">View it</button> Choose a new file to replace it.'}
- $('#rec-title').textContent='Edit expense';$('#r-save').textContent='Update expense';$('#r-cancel').hidden=false;$('#rec-msg').textContent='';location.hash='records/edit';
+ recTouched.clear();recRead++;$('#r-read').hidden=true;$('#rec-title').textContent='Edit expense';$('#r-save').textContent='Update expense';$('#r-cancel').hidden=false;$('#rec-msg').textContent='';location.hash='records/edit';
 }
 $('#rec').addEventListener('submit',async e=>{
  e.preventDefault();
