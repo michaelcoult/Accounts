@@ -816,7 +816,7 @@ details.info ul{padding-left:20px}
    <p id="dbx-who" style="margin-top:0"></p>
    <label class="chk"><input type="checkbox" id="dbx-sync-on"> Keep my records in sync with my other devices (phone, iPad…)</label>
    <label class="chk"><input type="checkbox" id="dbx-auto"> Sync and send to Dropbox automatically</label>
-   <details class="info"><summary>How syncing between devices works</summary><p>Your records, clients, invoices, receipt photos and your details are kept in one file in <b>Dropbox › Apps › (your app's name) › Sync</b>. Each device checks it when the app opens, every couple of minutes while it's open, and a few seconds after you change something.</p><p><b>To add a device</b> (for example your iPad): install the app there, open More › Dropbox and connect with the <b>same app key</b>. Your records appear in a minute or so. Receipt photos come across when you open them.</p><p>If the same record is changed on two devices before they sync, the most recent change is kept. Deleting something on one device deletes it on the others. Your PIN stays separate on each device.</p></details>
+   <details class="info"><summary>How syncing between devices works</summary><p>Your records, clients, invoices, receipt photos and your details are kept in one file in <b>Dropbox › Apps › (your app's name) › Sync</b>. Each device checks it when the app opens, every couple of minutes while it's open, and a few seconds after you change something.</p><p><b>To add a device</b> (for example your iPad): install the app there, open More › Dropbox and connect with the <b>same app key</b>. Your records appear in a minute or so. Receipt photos come across when you open them.</p><p>If the same record is changed on two devices before they sync, the most recent change is kept. Deleting something on one device deletes it on the others, and its receipt, invoice PDF and photo are removed from Dropbox too (backups and accountant packs already in Dropbox are kept as they were). Your PIN stays separate on each device.</p></details>
    <div class="btns"><button class="pri" id="dbx-sync">Sync now</button><button id="dbx-check">Check connection</button><button id="dbx-disc">Disconnect</button></div>
    <p class="small" id="dbx-last"></p>
    <p class="small" id="dbx-synced"></p>
@@ -1124,7 +1124,7 @@ $('#inv-list').addEventListener('click',async e=>{
  if(b.dataset.a==='open')loadInvoice(v);
  if(b.dataset.a==='send')openSend(v,late(v)?'remind':'send');
  if(b.dataset.a==='paid'){const n={...v,status:v.status==='paid'?'unpaid':'paid',paidDate:v.status==='paid'?'':today()};try{await put('invoices',n);const pe=entries.find(x=>x.id==='inv-'+v.id);await put('entries',{...(pe||invEntry(n)),status:n.status,paidDate:n.paidDate});if(editingInv===v.id){$('#i-status').value=n.status;$('#i-paid').value=n.paidDate}renderAll();toast(v.number+(n.status==='paid'?' marked paid':' marked unpaid'))}catch(err){toast('Not saved: '+(err.message||err))}}
- if(b.dataset.a==='del'){if(!await ask('Delete invoice '+v.number+' for '+v.client+'? Its income record goes too.'))return;const pe=entries.find(x=>x.id==='inv-'+v.id);try{await del('invoices',v.id);if(pe)await del('entries',pe.id);if(editingInv===v.id)newInvoice();renderAll();toast('Deleted '+v.number,async()=>{await put('invoices',v);if(pe)await put('entries',pe);renderAll()})}catch(err){toast('Not deleted: '+(err.message||err))}}
+ if(b.dataset.a==='del'){if(!await ask('Delete invoice '+v.number+' for '+v.client+'? Its income record goes too'+(dbxOn()?', and its PDF is removed from Dropbox':'')+'.'))return;const pe=entries.find(x=>x.id==='inv-'+v.id);try{await del('invoices',v.id);if(pe)await del('entries',pe.id);if(editingInv===v.id)newInvoice();renderAll();toast('Deleted '+v.number,async()=>{await put('invoices',v);if(pe)await put('entries',pe);renderAll()})}catch(err){toast('Not deleted: '+(err.message||err))}}
 });
 
 /* ---------- records ---------- */
@@ -1211,7 +1211,7 @@ function renderOther(){
 $('#oth-list').addEventListener('click',async e=>{
  const b=e.target.closest('button')||cardTap(e);if(!b)return;const x=entries.find(i=>i.id===b.dataset.id);if(!x)return;
  if(b.dataset.a==='edit')loadOth(x);
- if(b.dataset.a==='del'){if(!await ask('Delete "'+x.desc+'" ('+eur(x.amt)+')?'))return;try{await del('entries',x.id);if(editingOth===x.id)resetOth();renderAll();toast('Deleted '+(x.desc||'income'),async()=>{await put('entries',x);renderAll()})}catch(err){toast('Not deleted: '+(err.message||err))}}
+ if(b.dataset.a==='del'){if(!await ask('Delete "'+x.desc+'" ('+eur(x.amt)+')?'+(dbxOn()&&x.receipt?' Its receipt is removed from Dropbox too.':'')))return;try{await del('entries',x.id);if(editingOth===x.id)resetOth();renderAll();toast('Deleted '+(x.desc||'income'),async()=>{await put('entries',x);renderAll()})}catch(err){toast('Not deleted: '+(err.message||err))}}
 });
 const allow=x=>x.type==='expense'?r2(x.amt*(x.pct??100)/100):x.amt;
 function years(){const s=new Set([yr(today())]);entries.forEach(x=>x.date&&s.add(yr(x.date)));return [...s].sort().reverse()}
@@ -1228,7 +1228,7 @@ $('#rec-list').addEventListener('click',async e=>{
  const b=e.target.closest('button')||cardTap(e);if(!b)return;const x=entries.find(i=>i.id===b.dataset.id);if(!x)return;
  if(b.dataset.a==='edit')loadRec(x);
  if(b.dataset.a==='del'){
-  if(!await ask('Delete "'+x.desc+'" ('+eur(x.amt)+')?'))return;
+  if(!await ask('Delete "'+x.desc+'" ('+eur(x.amt)+')?'+(dbxOn()&&x.receipt?' Its receipt is removed from Dropbox too.':'')))return;
   try{await del('entries',x.id);if(editingRec===x.id)resetRec();renderAll();toast('Deleted '+(x.desc||'expense'),async()=>{await put('entries',x);renderAll()})}catch(err){toast('Not deleted: '+(err.message||err))}}
 });
 
@@ -1851,6 +1851,7 @@ $('#bk-file').addEventListener('change',async e=>{
 });
 
 /* ---------- Dropbox ---------- */
+let DEVID='';try{DEVID=localStorage.getItem('mcm-dev')||'';if(!DEVID){DEVID=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('mcm-dev',DEVID)}}catch(e){DEVID='x'}
 const DBXK='mcm-dbx';let dbx={};try{dbx=JSON.parse(localStorage.getItem(DBXK)||'{}')||{}}catch(e){}
 const dbxSave=()=>{try{localStorage.setItem(DBXK,JSON.stringify(dbx))}catch(e){}};
 const b64url=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -1919,6 +1920,19 @@ $('#dbx-disc').onclick=async()=>{if(!await ask('Disconnect Dropbox? Files alread
 let dbxBusy=false,dbxAgain=false,dbxTimer=0;
 function dbxSoon(){if(!dbx||!dbx.refresh||dbx.auto===false)return;clearTimeout(dbxTimer);dbxTimer=setTimeout(()=>dbxSync(false),4000)}
 addEventListener('online',()=>dbxSoon());
+/* remove files from Dropbox whose record was deleted (or whose photo was replaced) */
+async function dbxTidy(jobs,loud,m){
+ const done=dbx.done||(dbx.done={}),live=new Set(jobs.map(j=>j.k)),recIds=new Set(entries.filter(x=>x.receipt).map(x=>x.receipt)),so=syncOn();
+ const orph=Object.entries(done).filter(([k,v])=>v&&!v.gone&&v.path&&(so||!v.by||v.by===DEVID)&&(/^[rix]:/.test(k)?!live.has(k):/^p:/.test(k)?!recIds.has(k.slice(2)):false));
+ if(!orph.length)return 0;
+ if(orph.length>20&&orph.length>live.size/2){
+  if(!loud){dbxLog(`Holding back: ${orph.length} files in Dropbox no longer match a record. Tap Sync now to decide.`,1);return 0}
+  if(!await ask(`${orph.length} files in Dropbox belong to records that are no longer in the app. Remove them from Dropbox too? (Your backups in Dropbox are kept.)`,'Remove them','Keep them')){dbxLog('Kept the old files in Dropbox.');return 0}}
+ let n=0,i=0;
+ for(const [k,v] of orph){m.textContent=`Removing deleted files from Dropbox: ${++i} of ${orph.length}…`;
+  try{await dbxApi('files/delete_v2',{path:v.path})}catch(e){if(!/not_found/.test(e.message||'')){dbxLog('Could not remove '+v.path+': '+(e.message||e),1);continue}}
+  done[k]={...v,gone:true,t:Date.now(),by:DEVID};n++;if(!/^p:/.test(k))dbxLog('Removed '+v.path);dbxSave()}
+ return n}
 async function dbxSync(loud){
  if(!dbx.refresh)return;if(dbxBusy){dbxAgain=true;return}dbxBusy=true;const m=$('#dbx-msg'),btn=$('#dbx-sync');btn.disabled=true;
  let sent=0;
@@ -1934,21 +1948,23 @@ async function dbxSync(loud){
    const yi=invoices.filter(v=>yr(v.date)===y);
    jobs.push({k:'x:'+y,path:`/${y}/${fsafe((S.name||'Music')+' accounts '+y)}.xlsx`,sig:hashStr(JSON.stringify([forYear(y),yi,S])),get:()=>buildXlsx(y)});
   }
-  const todo=jobs.filter(j=>!done[j.k]||done[j.k].path!==j.path||done[j.k].sig!==j.sig);let i=0;
-  if(!entries.length&&!invoices.length){m.textContent=syncOn()?'Synced. There are no records yet.':'There are no records on this device yet, so there is nothing to send.';if(loud)dbxLog('Nothing to send: no records yet.');dbxHeadSet('connected, nothing to send yet.');return}
+  const todo=jobs.filter(j=>!done[j.k]||done[j.k].gone||done[j.k].path!==j.path||done[j.k].sig!==j.sig);let i=0;
+  const removed=await dbxTidy(jobs,loud,m);
+  if(!entries.length&&!invoices.length){if(removed&&syncOn())await syncRecords(m);m.textContent=removed?`Removed ${removed} file${removed===1?'':'s'} from Dropbox.`:syncOn()?'Synced. There are no records yet.':'There are no records on this device yet, so there is nothing to send.';if(loud)dbxLog('Nothing to send: no records yet.');dbxHeadSet('connected, nothing to send yet.');return}
   if(todo.length||loud)dbxLog(todo.length?`Sending ${todo.length} file${todo.length===1?'':'s'}…`:'Checked: nothing new to send.');if(todo.length)dbxHeadSet('sending…');
   for(const j of todo){
    m.textContent=`Sending to Dropbox: ${++i} of ${todo.length}…`;
    let b;try{b=await j.get()}catch(e){dbxLog('Could not make '+j.path+': '+(e.message||e),1);continue}
    await dbxUp(j.path,b);dbxLog('Sent '+j.path);const old=done[j.k];
-   if(old&&old.path!==j.path){try{await dbxApi('files/delete_v2',{path:old.path})}catch(e){}}
-   done[j.k]={path:j.path,sig:j.sig,t:Date.now()};sent++;dbxSave()}
-  if(sent&&syncOn())await syncRecords(m);
+   if(old&&!old.gone&&old.path!==j.path){try{await dbxApi('files/delete_v2',{path:old.path})}catch(e){}}
+   done[j.k]={path:j.path,sig:j.sig,t:Date.now(),by:DEVID};sent++;dbxSave()}
+  if((sent||removed)&&syncOn())await syncRecords(m);
   if(dbx.backupDay!==today()&&(entries.length||invoices.length)){
    m.textContent='Sending a backup to Dropbox…';const b=await makeBackup({set textContent(t){}});
    await dbxUp('/Backups/'+fsafe(b.name),b.blob);dbx.backupDay=today();sent++;try{localStorage.setItem('mcm-last-backup',today())}catch(e){}showLastBackup();storageNote();dbxLog('Sent daily backup /Backups/'+fsafe(b.name))}
   dbx.last=new Date().toISOString();dbxSave();dbxHeadSet('up to date.');
-  m.textContent=sent?`Dropbox is up to date: ${sent} file${sent===1?'':'s'} sent.`:loud?(syncOn()?'Synced. Dropbox is up to date.':'Dropbox is already up to date.'):'';
+  const rm=removed?`${removed} deleted file${removed===1?'':'s'} removed`:'';
+  m.textContent=sent?`Dropbox is up to date: ${sent} file${sent===1?'':'s'} sent${rm?', '+rm:''}.`:rm?`Dropbox is up to date: ${rm}.`:loud?(syncOn()?'Synced. Dropbox is up to date.':'Dropbox is already up to date.'):'';
  }catch(e){m.textContent=(sent?`Sent ${sent}, then stopped: `:'Dropbox: ')+(e.message||e)+(loud?'.':'. It will try again after your next change.');dbxLog('Stopped: '+(e.message||e),1);dbxHeadSet('problem, see My details.',true)}
  finally{dbxBusy=false;btn.disabled=false;dbxRender();if(dbxAgain){dbxAgain=false;dbxSoon()}}}
 dbxRender();
@@ -1985,12 +2001,13 @@ async function syncRecords(m){
   const ne=mergeLists(entries,R&&R.entries,'entries',del),ni=mergeLists(invoices,R&&R.invoices,'invoices',del),nc=mergeLists(clients,R&&R.clients,'clients',del);
   let ns=S;if(R&&R.settings&&typeof R.settings==='object'&&(recMt(R.settings)>recMt(S)||(!recMt(S)&&!S.name&&R.settings.name)))ns={...DEF,...R.settings};
   const files={...(R&&R.files||{})};for(const [k,v] of Object.entries(dbx.done||{}))if(!files[k]||(v.t||0)>(files[k].t||0))files[k]=v;
+  for(const k in files)if(files[k]&&files[k].gone&&!((files[k].t||0)>cut))delete files[k];
   const before=canon([entries,invoices,clients,S]),after=canon([ne,ni,nc,ns]),changed=before!==after;
   entries=ne;invoices=ni;clients=nc;DEL=del;dbx.done=files;if(ns!==S){S=ns;fillSettings()}localSave();dbxSave();
   if(changed)renderAll();
-  const ph=[...new Set(entries.filter(x=>x.receipt).map(x=>x.receipt))].filter(id=>!files['p:'+id]);let i=0;
+  const ph=[...new Set(entries.filter(x=>x.receipt).map(x=>x.receipt))].filter(id=>!files['p:'+id]||files['p:'+id].gone);let i=0;
   for(const id of ph){let b=null;try{b=await LDB.get(id)}catch(e){}if(!b)continue;m.textContent=`Syncing receipt photos: ${++i} of ${ph.length}…`;
-   await dbxUp(syncPhotoPath(id),b);files['p:'+id]={path:syncPhotoPath(id),sig:id,t:Date.now()};dbxSave()}
+   await dbxUp(syncPhotoPath(id),b);files['p:'+id]={path:syncPhotoPath(id),sig:id,t:Date.now(),by:DEVID};dbxSave()}
   const mine=canon([S,clients,invoices,entries,DEL,files]);
   if(R&&canon([R.settings,R.clients,R.invoices,R.entries,R.deleted,R.files])===mine){dbx.syncAt=Date.now();dbxSave();return changed?1:0}
   const nr=await syncUp({app:APPID,kind:'sync',version:3,made:new Date().toISOString(),by:devName(),settings:S,clients,invoices,entries,deleted:DEL,files},got?got.rev:'');
