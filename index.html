@@ -364,7 +364,14 @@ details.info ul{padding-left:20px}
 #lk-msg{min-height:1.5em;margin:0;color:#ffd4cc;font-size:15px}
 #lk-pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px 22px;margin-top:4px}
 #lk-pad button{width:76px;height:76px;border-radius:50%;border:0;background:rgb(255 255 255/.1);color:#fff;font:500 28px InterApp,Inter,system-ui,sans-serif;cursor:pointer;padding:0}
-#lk-pad button:active{background:rgb(255 255 255/.28)}
+#lk-pad button{position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform .14s ease,background .14s ease}
+#lk-pad button:focus{outline:none}
+#lk-pad button:focus-visible{outline:2px solid #e6f5c8;outline-offset:3px}
+#lk-pad button.pr{background:rgb(255 255 255/.3);transform:scale(.93)}
+#lk-pad button[data-k=back].pr{background:rgb(255 255 255/.14)}
+#lk-pad button.pr::after{content:'';position:absolute;inset:0;border-radius:50%;background:rgb(230 245 200/.35);animation:lkr .4s ease-out forwards;pointer-events:none}
+@keyframes lkr{from{transform:scale(.4);opacity:1}to{transform:scale(1.18);opacity:0}}
+@media (prefers-reduced-motion:reduce){#lk-pad button{transition:none}#lk-pad button.pr{transform:none}#lk-pad button.pr::after{animation:none;opacity:0}}
 #lk-pad button[data-k=back]{background:transparent;font-size:24px}
 #lock .lk-links{display:flex;gap:24px;margin-top:8px}
 #lock .lk-links button{background:none;border:0;color:#e6f5c8;font:500 15px InterApp,Inter,sans-serif;text-decoration:underline;cursor:pointer;padding:8px}
@@ -775,6 +782,7 @@ details.info ul{padding-left:20px}
   <p class="small" style="margin-top:0">Ask for a 4-digit PIN when the app opens, so nobody else who picks up your phone can see your accounts.</p>
   <p class="small" id="pin-state"></p>
   <label id="pin-after-l">Ask again after the app has been in the background for<select id="pin-after"><option value="0">Straight away</option><option value="60">1 minute</option><option value="300">5 minutes</option><option value="1800">30 minutes</option></select></label>
+  <label class="chk" id="pin-snd-l"><input type="checkbox" id="pin-snd"> Play a soft sound when I tap the PIN keys</label>
   <div class="btns">
    <button class="pri" id="pin-set">Set a PIN</button>
    <button id="pin-change" hidden>Change PIN</button>
@@ -2203,21 +2211,31 @@ async function pinKey(k){
  pinBusy=true;const p=pinBuf;
  try{await new Promise(r=>setTimeout(r,140));
   if(pinMode==='set1'){pinFirst=p;pinBuf='';pinMode='set2';pinTitle(PINT.set2);$('#lk-msg').textContent='';pinDots();return}
-  if(pinMode==='set2'){if(p!==pinFirst){pinMode='set1';pinBuf='';pinTitle(PINT.set1);$('#lk-msg').textContent="Those didn't match. Start again.";pinDots();return}
+  if(pinMode==='set2'){if(p!==pinFirst){lkSound.bad();pinMode='set1';pinBuf='';pinTitle(PINT.set1);$('#lk-msg').textContent="Those didn't match. Start again.";pinDots();return}
    const salt=uid()+uid();try{localStorage.setItem(PINK,JSON.stringify({salt,hash:await pinHash(p,salt)}))}catch(e){$('#lk-msg').textContent="The PIN couldn't be saved.";return}
-   lockHide();pinRender();$('#pin-msg').textContent='PIN set. The app will ask for it when it opens.';toast('PIN set ✓');return}
+   lkSound.ok();lockHide();pinRender();$('#pin-msg').textContent='PIN set. The app will ask for it when it opens.';toast('PIN set ✓');return}
   const s=pinGet();
   if(!s){lockHide();pinRender();return}
-  if(await pinHash(p,s.salt)!==s.hash){pinTries++;pinBuf='';pinDots();const el=$('#lk-dots');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');
+  if(await pinHash(p,s.salt)!==s.hash){lkSound.bad();pinTries++;pinBuf='';pinDots();const el=$('#lk-dots');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');
    if(pinTries>=5){pinTries=0;pinWait=Date.now()+30000;$('#lk-msg').textContent='Too many tries. Wait 30 seconds.';setTimeout(()=>{if(pinMode&&Date.now()>=pinWait)$('#lk-msg').textContent=''},30100)}
    else $('#lk-msg').textContent='Wrong PIN. Try again.';return}
-  pinTries=0;
+  pinTries=0;lkSound.ok();
   if(pinMode==='unlock'){lockHide();return}
   if(pinMode==='change'){pinMode='set1';pinBuf='';pinTitle('Choose a new 4-digit PIN');$('#lk-msg').textContent='';pinDots();return}
   if(pinMode==='off'){try{localStorage.removeItem(PINK)}catch(e){}lockHide();pinRender();$('#pin-msg').textContent='PIN lock is off.';toast('PIN lock turned off')}
  }finally{pinBusy=false}}
 $('#lk-pad').innerHTML=['1','2','3','4','5','6','7','8','9','','0','back'].map(k=>k?`<button type="button" data-k="${k}" aria-label="${k==='back'?'Delete last digit':k}">${k==='back'?'⌫':k}</button>`:'<span></span>').join('');
 $('#lk-pad').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)pinKey(b.dataset.k)});
+/* round press effect and soft key sounds */
+let lkAC=null;const lkSnd=()=>{try{return localStorage.getItem('mcm-pin-sound')!=='off'}catch(e){return true}};
+function lkTone(notes){if(!lkSnd())return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;lkAC=lkAC||new AC();if(lkAC.state==='suspended')lkAC.resume();
+ const t0=lkAC.currentTime+.005,out=lkAC.createGain();out.gain.value=.9;out.connect(lkAC.destination);
+ notes.forEach(([f,at,len,vol])=>{const t=t0+at,g=lkAC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+len);g.connect(out);
+  [[f,'sine',1],[f*2,'sine',.18],[f*3.01,'triangle',.05]].forEach(([fr,ty,v])=>{const o=lkAC.createOscillator(),og=lkAC.createGain();o.type=ty;o.frequency.setValueAtTime(fr,t);og.gain.value=v;o.connect(og);og.connect(g);o.start(t);o.stop(t+len+.02)})})}catch(e){}}
+const lkSound={key:()=>lkTone([[740,0,.11,.16]]),back:()=>lkTone([[523,0,.09,.12]]),ok:()=>lkTone([[659,0,.16,.14],[988,.09,.32,.14]]),bad:()=>lkTone([[330,0,.13,.15],[262,.1,.22,.15]])};
+$('#lk-pad').addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-k]');if(!b)return;b.classList.remove('pr');void b.offsetWidth;b.classList.add('pr');clearTimeout(b._pr);b._pr=setTimeout(()=>b.classList.remove('pr'),420);
+ if(pinMode&&!pinBusy&&Date.now()>=pinWait)(b.dataset.k==='back'?lkSound.back:lkSound.key)()});
+$('#pin-snd').checked=lkSnd();$('#pin-snd').onchange=e=>{try{localStorage.setItem('mcm-pin-sound',e.target.checked?'on':'off')}catch(x){}if(e.target.checked)lkSound.ok();$('#pin-msg').textContent=e.target.checked?'Key sounds on.':'Key sounds off.'};
 document.addEventListener('keydown',e=>{if(!pinMode||$('#ask').open)return;if(/^\d$/.test(e.key)){e.preventDefault();pinKey(e.key)}else if(e.key==='Backspace'){e.preventDefault();pinKey('back')}},true);
 $('#lk-cancel').onclick=()=>{lockHide();pinRender()};
 $('#lk-forgot').onclick=async()=>{
@@ -2225,7 +2243,7 @@ $('#lk-forgot').onclick=async()=>{
  try{localStorage.clear()}catch(e){}try{await LDB.close()}catch(e){}
  await new Promise(res=>{try{const r=indexedDB.deleteDatabase('mcm-receipts');r.onsuccess=r.onerror=r.onblocked=()=>res()}catch(e){res()}setTimeout(res,3000)});
  location.hash='settings/backup';location.reload()};
-function pinRender(){const on=!!pinGet();$('#pin-state').textContent=on?'PIN lock is on.':'PIN lock is off.';$('#pin-set').hidden=on;['#pin-change','#pin-off','#pin-lock-now','#pin-after-l'].forEach(id=>$(id).hidden=!on);$('#pin-after').value=String(pinAfter())}
+function pinRender(){const on=!!pinGet();$('#pin-state').textContent=on?'PIN lock is on.':'PIN lock is off.';$('#pin-set').hidden=on;['#pin-change','#pin-off','#pin-lock-now','#pin-after-l','#pin-snd-l'].forEach(id=>$(id).hidden=!on);$('#pin-after').value=String(pinAfter())}
 $('#pin-set').onclick=()=>{$('#pin-msg').textContent='';lockShow('set1')};
 $('#pin-change').onclick=()=>{$('#pin-msg').textContent='';lockShow('change')};
 $('#pin-off').onclick=()=>{$('#pin-msg').textContent='';lockShow('off')};
