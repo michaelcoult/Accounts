@@ -1266,7 +1266,14 @@ async function buildXlsx(y){
   await lib(EXCELJS);const wb=new ExcelJS.Workbook();wb.creator=S.name;
   const E=forYear(y),I=E.filter(x=>x.type==='income'),X=E.filter(x=>x.type==='expense');rNames=receiptNames(X);
   const money='€#,##0.00;-€#,##0.00',hdr={font:{bold:true,color:{argb:'FFFFFFFF'}},fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FF00463C'}}};
-  const sheet=(name,cols,rows,moneyCols,widths)=>{const ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:1}]});ws.addRow(cols);ws.getRow(1).eachCell(c=>{c.font=hdr.font;c.fill=hdr.fill});rows.forEach(r=>{const row=ws.addRow(r.map(v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)?new Date(v+'T12:00:00Z'):v));row.eachCell(c=>{if(c.value instanceof Date)c.numFmt='dd/mm/yyyy'})});moneyCols.forEach(c=>ws.getColumn(c).numFmt=money);ws.columns.forEach((c,i)=>c.width=widths[i]||14);ws.autoFilter={from:{row:1,column:1},to:{row:1,column:cols.length}};return ws};
+  const sheet=(name,cols,rows,moneyCols,widths)=>{const ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:1}]});ws.addRow(cols);ws.getRow(1).eachCell(c=>{c.font=hdr.font;c.fill=hdr.fill});rows.forEach(r=>{const row=ws.addRow(r.map(v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)?new Date(v+'T12:00:00Z'):v));row.eachCell(c=>{if(c.value instanceof Date)c.numFmt='dd/mm/yyyy'})});moneyCols.forEach(c=>ws.getColumn(c).numFmt=money);ws.autoFilter={from:{row:1,column:1},to:{row:1,column:cols.length}};return ws};
+  /* size each column to fit its header and its contents (long text wraps) */
+  const cellLen=c=>{let v=c.value;if(v&&typeof v==='object'&&!(v instanceof Date)&&'formula' in v)v=v.result;if(v==null||v==='')return 0;
+   if(v instanceof Date)return 10;if(typeof v==='number'){const f=c.numFmt||'';if(/%/.test(f))return String(Math.round(v*100)).length+1;if(/€/.test(f))return ('€'+Math.abs(v).toLocaleString('en-IE',{minimumFractionDigits:2,maximumFractionDigits:2})).length+(v<0?1:0);return String(v).length}
+   return Math.max(...String(v).split('\n').map(l=>l.length))};
+  const fit=ws=>ws.columns.forEach(col=>{let h=0,d=0;col.eachCell({includeEmpty:false},(c,r)=>{const n=cellLen(c);if(r===1)h=n;else if(n>d)d=n});
+   const w=Math.max(Math.ceil(h*1.15)+4,Math.min(d+2,50),8);col.width=w;
+   if(d+2>50)col.eachCell({includeEmpty:false},(c,r)=>{if(r>1)c.alignment={wrapText:true,vertical:'top'}})});
   const wsS=wb.addWorksheet('Summary');
   const wi=sheet('Income',incCols,I.map(incRow),[6],[12,16,24,28,40,13,16,14,15,30]);
   const wx=sheet('Expenses',expCols,X.map(expRow),[5,7],[12,24,30,40,13,14,14,12,15,18,30,44]);
@@ -1277,6 +1284,7 @@ async function buildXlsx(y){
   if(X.length){const r=nX+1;wx.getCell('D'+r).value='Total';wx.getCell('D'+r).font={bold:true};wx.getCell('E'+r).value={formula:`SUM(E2:E${nX})`,result:r2(X.reduce((s,x)=>s+x.amt,0))};wx.getCell('G'+r).value={formula:`SUM(G2:G${nX})`,result:r2(X.reduce((s,x)=>s+allow(x),0))};[ 'E','G'].forEach(c=>wx.getCell(c+r).font={bold:true})}
   const iv=invoices.filter(v=>yr(v.date)===y).sort((a,b)=>a.date.localeCompare(b.date));
   sheet('Invoices',['Invoice no.','Original no.','Date','Client','Client address','Lines','Total (€)','Status','Date paid','Due date'],iv.map(v=>[v.number,v.orig||'',v.date,v.client,(v.caddr||'').replace(/\n/g,', '),v.items.map(i=>`${i.d} (${i.q} × ${eur(i.r)})`).join('; '),v.total,v.status==='paid'?'Paid':'Unpaid',v.paidDate||'',v.due||'']),[7],[14,12,12,26,34,50,13,10,13,13]);
+  wb.worksheets.forEach(ws=>{if(ws!==wsS)fit(ws)});
   // summary with live formulas
   const T=totals(y);const B={bold:true};
   wsS.columns=[{width:44},{width:18},{width:4},{width:60}];
@@ -1946,7 +1954,7 @@ async function dbxSync(loud){
    X.forEach(x=>jobs.push({k:'r:'+x.id,path:`/${y}/Receipts/${names.get(x.id)}`,sig:x.receipt,get:()=>getReceipt(x.receipt)}));
    invoices.filter(v=>yr(v.date)===y).forEach(v=>jobs.push({k:'i:'+v.id,path:`/${y}/Invoices/${fsafe((v.number||'Invoice')+' '+(v.client||''))}.pdf`,sig:hashStr(JSON.stringify([(({sentDate,reminded,sentHow,...r})=>r)(v),S])),get:async()=>new Blob([await makePDF(v)],{type:'application/pdf'})}));
    const yi=invoices.filter(v=>yr(v.date)===y);
-   jobs.push({k:'x:'+y,path:`/${y}/${fsafe((S.name||'Music')+' accounts '+y)}.xlsx`,sig:hashStr(JSON.stringify([forYear(y),yi,S])),get:()=>buildXlsx(y)});
+   jobs.push({k:'x:'+y,path:`/${y}/${fsafe((S.name||'Music')+' accounts '+y)}.xlsx`,sig:hashStr(JSON.stringify(['cols2',forYear(y),yi,S])),get:()=>buildXlsx(y)});
   }
   const todo=jobs.filter(j=>!done[j.k]||done[j.k].gone||done[j.k].path!==j.path||done[j.k].sig!==j.sig);let i=0;
   const removed=await dbxTidy(jobs,loud,m);
