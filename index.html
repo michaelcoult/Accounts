@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Music Accounts</title>
 <meta name="theme-color" content="#00463c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Accounts">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -563,7 +567,7 @@ details.info ul{padding-left:20px}
     <label class="pickbtn" id="scan-cam-l" hidden>Take a photo<input id="scan-cam" type="file" accept="image/*" capture="environment"></label>
     <label class="pickbtn alt">Choose photos or PDFs<input id="scan-file" type="file" accept="image/*,application/pdf,.pdf" multiple></label>
    </div>
-   <details class="info" id="scan-cam-tip" hidden style="margin:10px 0 0"><summary>Tips and how it works</summary><p>Lay the receipt flat in good light and fill the frame. You can scan as many as you like; they're read as you go, on this phone, with no internet service. You check each one before it's saved, and the photo is kept with the expense.</p></details>
+   <details class="info" id="scan-cam-tip" hidden style="margin:10px 0 0"><summary>Tips and how it works</summary><p>Lay the receipt flat in good light and fill the frame. You can scan as many as you like; they're read as you go, on this device, with no internet service. You check each one before it's saved, and the photo is kept with the expense.</p></details>
    <p class="small" id="scan-msg" role="status"></p>
   </div>
  </div>
@@ -750,7 +754,7 @@ details.info ul{padding-left:20px}
  <div class="card mt" id="backup">
   <h3>Back up your records</h3>
   <p class="small" style="margin-top:0">One .zip file with all your records and receipt photos. Make one at least once a month.</p>
-  <details class="info"><summary>Why, and where it goes</summary><p>Your records and photos are saved only on this phone. Clearing the app's data, uninstalling it or changing phone would lose them.</p><p><b>Where it goes:</b> "Back up now" saves the file to this phone's <b>Downloads</b> folder. If Dropbox is connected (below), a copy also goes to <b>Dropbox › Apps › (your app's name) › Backups</b>, and the app sends one there by itself once a day.</p></details>
+  <details class="info"><summary>Why, and where it goes</summary><p>Your records and photos are saved only on this device. Clearing the app's data, uninstalling it or changing phone would lose them.</p><p><b>Where it goes:</b> "Back up now" saves the file to this device's <b>Downloads</b> folder. If Dropbox is connected (below), a copy also goes to <b>Dropbox › Apps › (your app's name) › Backups</b>, and the app sends one there by itself once a day.</p></details>
   <p class="small" id="bk-last"></p>
   <div class="btns">
    <button class="pri" id="bk-save">Back up now</button>
@@ -772,7 +776,7 @@ details.info ul{padding-left:20px}
    <button id="pin-lock-now" hidden>Lock now</button>
    <button id="pin-off" hidden>Turn off</button>
   </div>
-  <details class="info"><summary>Good to know</summary><p>The PIN keeps prying eyes out. It doesn't scramble your records, so keep your phone's own screen lock on too. The PIN is stored only on this phone and isn't part of your backups.</p><p><b>If you forget it</b>, the only way back in is to erase this app's data on this phone and restore your latest backup (from Downloads or Dropbox). Keep your backups up to date.</p></details>
+  <details class="info"><summary>Good to know</summary><p>The PIN keeps prying eyes out. It doesn't scramble your records, so keep your phone's own screen lock on too. The PIN is stored only on this device and isn't part of your backups.</p><p><b>If you forget it</b>, the only way back in is to erase this app's data on this device and restore your latest backup (from Downloads or Dropbox). Keep your backups up to date.</p></details>
   <p class="small" id="pin-msg" role="status"></p>
  </div>
  <!-- DROPBOX -->
@@ -805,9 +809,12 @@ details.info ul{padding-left:20px}
   </div>
   <div id="dbx-on" hidden>
    <p id="dbx-who" style="margin-top:0"></p>
-   <label class="chk"><input type="checkbox" id="dbx-auto"> Send new and changed records to Dropbox automatically</label>
-   <div class="btns"><button class="pri" id="dbx-sync">Send to Dropbox now</button><button id="dbx-check">Check connection</button><button id="dbx-disc">Disconnect</button></div>
+   <label class="chk"><input type="checkbox" id="dbx-sync-on"> Keep my records in sync with my other devices (phone, iPad…)</label>
+   <label class="chk"><input type="checkbox" id="dbx-auto"> Sync and send to Dropbox automatically</label>
+   <details class="info"><summary>How syncing between devices works</summary><p>Your records, clients, invoices, receipt photos and your details are kept in one file in <b>Dropbox › Apps › (your app's name) › Sync</b>. Each device checks it when the app opens, every couple of minutes while it's open, and a few seconds after you change something.</p><p><b>To add a device</b> (for example your iPad): install the app there, open More › Dropbox and connect with the <b>same app key</b>. Your records appear in a minute or so. Receipt photos come across when you open them.</p><p>If the same record is changed on two devices before they sync, the most recent change is kept. Deleting something on one device deletes it on the others. Your PIN stays separate on each device.</p></details>
+   <div class="btns"><button class="pri" id="dbx-sync">Sync now</button><button id="dbx-check">Check connection</button><button id="dbx-disc">Disconnect</button></div>
    <p class="small" id="dbx-last"></p>
+   <p class="small" id="dbx-synced"></p>
    <details id="dbx-logbox"><summary class="small" style="cursor:pointer">Dropbox activity (what happened, newest first)</summary><ol id="dbx-log" class="small" style="margin:6px 0 0;padding-left:20px;line-height:1.5"></ol></details>
   </div>
   <p class="small" id="dbx-msg" role="status"></p>
@@ -842,6 +849,7 @@ details.info ul{padding-left:20px}
  </div>
  <p class="small" id="snd-note" role="status" style="margin-bottom:0"></p>
 </dialog>
+<dialog id="fs" aria-labelledby="fs-h"><h3 id="fs-h" style="margin-top:0">Your file is ready</h3><p id="fs-name" class="small" style="word-break:break-word"></p><p class="small">Choose <b>Save to Files</b> to keep it, or pick Mail or another app to send it.</p><div class="btns"><button class="pri" id="fs-go">Save or share…</button><button id="fs-open">Open it</button><button id="fs-x">Close</button></div></dialog>
 <dialog id="ask"><p id="ask-t" style="margin-top:0"></p><div class="btns"><button id="ask-y" class="pri">Delete</button><button id="ask-n">Keep it</button></div></dialog>
 
 <script>
@@ -873,51 +881,58 @@ const yr=s=>(s||'').slice(0,4);
 const INC=['Live performance','Session work','Teaching & workshops','Royalties (IMRO / PRS / PPI)','Recording & streaming sales','Composing & commissions','Grants & bursaries','Other income'];
 const EXP=['Instruments & equipment','Repairs & maintenance','Strings & consumables','Travel & motor','Accommodation & subsistence','Studio & rehearsal hire','Recording & production','Session musicians & crew','Marketing & website','Subscriptions & memberships','Software & apps','Phone & internet','Use of home as office','Insurance','Accountancy & professional fees','Training & lessons','Bank & payment fees','Other expenses'];
 const DEF={name:'',trader:'',addr:'',phone:'',email:'',acct:'',iban:'',bic:'',prefix:'INV',terms:14,vat:'Sole trader, not registered for VAT. No VAT has been charged on this invoice.',thanks:'Thank you for your business.'};
-let S={...DEF}, entries=[], invoices=[], clients=[], settingsLoaded=false;
+let S={...DEF}, entries=[], invoices=[], clients=[], settingsLoaded=false, DEL={};
 
-/* ---------- storage: on this phone ---------- */
+/* ---------- storage: on this device ---------- */
 const st={mode:'wait',db:null,base:''};
 let ready; const readyP=new Promise(r=>ready=r);
 const LK='mcm-books-v1';
 const setStatus=(t,w)=>{const s=$('#status');s.textContent=t;s.classList.toggle('warn',!!w)};
-function localLoad(){try{const o=JSON.parse(localStorage.getItem(LK)||'{}');entries=o.entries||[];invoices=o.invoices||[];clients=o.clients||[];S={...DEF,...(o.settings||{})}}catch(e){}}
-function localSave(){try{localStorage.setItem(LK,JSON.stringify({entries,invoices,clients,settings:S}));return true}catch(e){return false}}
+function localLoad(){try{const o=JSON.parse(localStorage.getItem(LK)||'{}');entries=o.entries||[];invoices=o.invoices||[];clients=o.clients||[];S={...DEF,...(o.settings||{})};DEL=o.deleted&&typeof o.deleted==='object'?o.deleted:{}}catch(e){}}
+function localSave(){try{localStorage.setItem(LK,JSON.stringify({entries,invoices,clients,settings:S,deleted:DEL}));return true}catch(e){return false}}
 var dbxHead=null;const setStatusD=(t,w)=>setStatus(t+(dbxHead?' Dropbox: '+dbxHead.t:''),w||!!(dbxHead&&dbxHead.w));
 function backupDays(){let t='';try{t=localStorage.getItem('mcm-last-backup')||''}catch(e){}return t?Math.round((Date.parse(today())-Date.parse(t))/864e5):null}
 function storageNote(){const days=backupDays();let warn=days===null||days>30;
  const parts=[days===null?'No backup yet':days>30?'Backup due':'Backed up '+(days<=0?'today':days===1?'yesterday':days+' days ago')];
  if(dbxHead){parts.push(dbxHead.w?'Dropbox problem':/sending/.test(dbxHead.t)?'Sending to Dropbox…':'Dropbox ✓');warn=warn||!!dbxHead.w}
  setStatus(parts.join(' · '),warn);$('#status').href=dbxHead&&dbxHead.w?'#settings/dropbox':'#settings/backup';return;
- setStatusD(days===null?'Saved on this phone only. Make a backup (My details page).':days>30?'Saved on this phone. Last backup '+days+' days ago: time for a new one.':'Saved on this phone. Last backup '+(days<=0?'today':days===1?'yesterday':days+' days ago')+'.',days===null||days>30)}
+ setStatusD(days===null?'Saved on this device only. Make a backup (My details page).':days>30?'Saved on this device. Last backup '+days+' days ago: time for a new one.':'Saved on this device. Last backup '+(days<=0?'today':days===1?'yesterday':days+' days ago')+'.',days===null||days>30)}
 function goLocal(){st.mode='local';localLoad();settingsLoaded=true;fillSettings();renderAll();storageNote();
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
-async function put(col,obj){
+async function put(col,obj,keep){
  await readyP;
+ {const k=col+':'+obj.id;if(!keep||DEL[k])obj._mt=Date.now();delete DEL[k]}
  const arr=col==='entries'?entries:col==='clients'?clients:invoices;const i=arr.findIndex(x=>x.id===obj.id);
  if(i<0)arr.push(obj);else arr[i]=obj;
  if(st.mode==='db'){const {id,...rest}=obj;await st.db.doc(st.base+'/lists/'+col+'/'+id).set(rest)}
  else if(!localSave())throw new Error('Could not save in this browser');
- if(col!=='clients')dbxSoon();
+ dbxSoon();
 }
 async function del(col,id){
  await readyP;
- const arr=col==='entries'?entries:col==='clients'?clients:invoices;const i=arr.findIndex(x=>x.id===id);if(i>=0)arr.splice(i,1);
+ const arr=col==='entries'?entries:col==='clients'?clients:invoices;const i=arr.findIndex(x=>x.id===id);if(i>=0)arr.splice(i,1);DEL[col+':'+id]=Date.now();
  if(st.mode==='db')await st.db.doc(st.base+'/lists/'+col+'/'+id).delete();else localSave();
- if(col!=='clients')dbxSoon();
+ dbxSoon();
 }
-async function putSettings(){
- await readyP;
+async function putSettings(keep){
+ await readyP;if(!keep)S._mt=Date.now();
  if(st.mode==='db')await st.db.doc(st.base+'/profile').set({...S});else if(!localSave())throw new Error('Could not save');
 }
 (async()=>{await 0;goLocal();ready()})();
 
 /* ---------- downloads ---------- */
-function dl(filename,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function dl(filename,blob){
+ if(IOS_SAVE()){const f=new File([blob],filename,{type:blob.type||'application/octet-stream'});$('#fs-name').textContent=filename;
+  $('#fs-go').onclick=async()=>{try{await navigator.share({files:[f]});$('#fs').close()}catch(e){if(!(e&&e.name==='AbortError'))plainDl(filename,blob)}};
+  $('#fs-open').onclick=()=>{plainDl(filename,blob);$('#fs').close()};if(!$('#fs').open)$('#fs').showModal();return}
+ plainDl(filename,blob)}
+function IOS_SAVE(){try{return (/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))&&!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]}))}catch(e){return false}}
+function plainDl(filename,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 async function save(filename,data,msgEl,noDbx){
  {
   const types={json:'application/json',pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',csv:'text/csv',zip:'application/zip'};
   const blob=data instanceof Blob?data:new Blob([data],{type:types[filename.split('.').pop()]||'application/octet-stream'});
-  dl(filename,blob);msgEl.textContent='Downloaded '+filename+' to this phone (look in your Downloads folder).';
+  dl(filename,blob);msgEl.textContent=IOS_SAVE()?'Ready: '+filename+'. Tap "Save or share" to save it to Files or send it.':'Downloaded '+filename+' to this device (look in your Downloads folder).';
   if(dbxOn()&&!noDbx){const folder=/ backup /.test(filename)?'Backups':'Exports',path='/'+folder+'/'+fsafe(filename);const was=msgEl.textContent;msgEl.textContent=was+' Sending a copy to Dropbox…';
    try{await dbxUp(path,blob);msgEl.textContent=was+' A copy is in Dropbox › Apps › (your app\'s name) › '+folder+'.';dbxLog('Saved '+path)}
    catch(e){msgEl.textContent=was+' The copy to Dropbox failed: '+(e.message||e)+'.';dbxLog('Could not save '+path+': '+(e.message||e),1)}}}
@@ -991,7 +1006,7 @@ function renderHome(){
  loadThumbs($('#h-recent'));
  const d=backupDays();let al='';
  if(!S.name||!S.addr)al+=`<div class="alert"><div><b>Add your details</b><span>Your name, address and bank details go on every invoice.</span></div><a class="btnlink" href="#settings">Add</a></div>`;
- if(d===null||d>30)al+=`<div class="alert"><div><b>${d===null?'Make your first backup':'Time for a backup'}</b><span>Your records are only on this phone${d?'; the last backup was '+d+' days ago':''}.</span></div><a class="btnlink" href="#settings/backup">Back up</a></div>`;
+ if(d===null||d>30)al+=`<div class="alert"><div><b>${d===null?'Make your first backup':'Time for a backup'}</b><span>Your records are only on this device${d?'; the last backup was '+d+' days ago':''}.</span></div><a class="btnlink" href="#settings/backup">Back up</a></div>`;
  if(dbxHead&&dbxHead.w)al+=`<div class="alert"><div><b>Dropbox needs attention</b><span>The last send to Dropbox didn't finish.</span></div><a class="btnlink" href="#settings/dropbox">Check</a></div>`;
  $('#h-alert').innerHTML=al}
 $('#h-unpaid').addEventListener('click',e=>{const li=e.target.closest('.li');const v=li&&invoices.find(v=>v.id===li.dataset.id);if(v)loadInvoice(v)});
@@ -1499,7 +1514,7 @@ async function undoImport(){
 
 /* ---------- receipts ---------- */
 let scans=[],scanQ=[],scanCtl=null,scanBusy=0;
-(async()=>{const local=await hasLocalLib();$('#scan-msg').textContent='Receipts are read on this phone, with no online service.'+(local?'':' The first time, it downloads the reading tool (about 6 MB), so you need internet then.');
+(async()=>{const local=await hasLocalLib();$('#scan-msg').textContent='Receipts are read on this device, with no online service.'+(local?'':' The first time, it downloads the reading tool (about 6 MB), so you need internet then.');
  if(!window.indexedDB){$('#r-photo-l').hidden=true;$('#x-zip').hidden=true}})();
 async function shrink(file,max=1800,q=.82){
  let bmp=null;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){}
@@ -1514,7 +1529,9 @@ const LDB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=index
 async function storePhoto(blob,type='image/jpeg'){
  const id='local:'+uid();await LDB.put(id,new Blob([blob],{type}));return id}
 async function getReceipt(id){
- const b=await LDB.get(id);if(!b)throw new Error('not found on this phone');return b}
+ const b=await LDB.get(id);if(b)return b;
+ if(typeof syncOn==='function'&&syncOn()){const nb=await syncPhoto(id).catch(()=>null);if(nb)return nb}
+ throw new Error('not found on this device')}
 const isPdf=f=>f&&(f.type==='application/pdf'||/\.pdf$/i.test(f.name||''));
 async function pdfLib(){await lib(PDFJSW);await lib(PDFJS);const L=window.pdfjsLib;if(!L.GlobalWorkerOptions.workerSrc)L.GlobalWorkerOptions.workerSrc=PDFJSW;return L}
 async function openPdf(data){const L=await pdfLib();return L.getDocument({data:new Uint8Array(await data.arrayBuffer()),isEvalSupported:false}).promise}
@@ -1539,7 +1556,7 @@ $('#rv-body').addEventListener('click',e=>{if(e.target.tagName==='IMG'){const b=
  if(b.classList.contains('z')){const im=e.target;b.scrollLeft=im.offsetWidth*fx-b.clientWidth/2;b.scrollTop=im.offsetTop+im.offsetHeight*fy-b.clientHeight/2}}});
 $('#rv').addEventListener('close',()=>{rvRun++;rvUrls.forEach(u=>URL.revokeObjectURL(u));rvUrls=[];$('#rv-body').innerHTML=''});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-rv]');if(!b)return;e.preventDefault();const pdf=b.dataset.rt==='pdf';
- try{await showDoc(await getReceipt(b.dataset.rv),pdf)}catch(err){$('#rv-body').innerHTML='<p class="pn">This receipt could not be found on this phone.</p>';if(!$('#rv').open)$('#rv').showModal()}});
+ try{await showDoc(await getReceipt(b.dataset.rv),pdf)}catch(err){$('#rv-body').innerHTML='<p class="pn">This receipt could not be found on this device.</p>';if(!$('#rv').open)$('#rv').showModal()}});
 $('#rv-x').onclick=()=>$('#rv').close();
 const PAYS=['Card','Cash','Bank transfer','PayPal / Revolut','Direct debit'];
 if(matchMedia('(pointer:coarse)').matches){$('#scan-cam-l').hidden=false;$('#scan-cam-tip').hidden=false}
@@ -1585,7 +1602,7 @@ function pumpScans(){
  if(!scanCtl||scanCtl.signal.aborted)scanCtl=new AbortController();
  while(scanBusy<1&&scanQ.length){$('#scan-stop').hidden=false;const [s,f]=scanQ.shift();scanBusy++;readScan(s,f).finally(()=>{scanBusy--;if(!scanQ.length&&!scanBusy)$('#scan-stop').hidden=true;pumpScans()})}
 }
-/* ---------- reading receipts on this phone (no internet service) ---------- */
+/* ---------- reading receipts on this device (no internet service) ---------- */
 const TESS_V='5.1.1',TESS='https://cdn.jsdelivr.net/npm/tesseract.js@'+TESS_V+'/dist/tesseract.min.js';
 let ocrW=null,ocrOn=null;
 function ocrWorker(){
@@ -1685,7 +1702,7 @@ function parseReceipt(text){
  if(rm&&/\d/.test(rm[1]))ref=rm[1];
  const cur=/£|gbp/i.test(raw)&&!/€|eur\b/i.test(raw)?'GBP':/\$|usd/i.test(raw)&&!/€|eur\b/i.test(raw)?'USD':'EUR';
  if(!amt&&!date&&!party)return null;
- const note=['Read on this phone: please check the details against the photo.',guess?'No "Total" line was found, so the total is a best guess.':''].filter(Boolean).join(' ');
+ const note=['Read on this device: please check the details against the photo.',guess?'No "Total" line was found, so the total is a best guess.':''].filter(Boolean).join(' ');
  return {date,supplier:party,total:amt,currency:cur,description:desc,category:cat,capital,method,ref,note,guess}}
 async function readScan(s,f){
  try{
@@ -1796,8 +1813,8 @@ $('#bk-file').addEventListener('change',async e=>{
  try{
   let n=0,p=0;const all=[...d.invoices.map(o=>['invoices',o]),...d.entries.map(o=>['entries',o]),...cl.map(o=>['clients',o])].filter(([,o])=>o&&o.id);
   for(const x of ph){const zf=x&&x.id&&zip.file(x.file);if(!zf)continue;await LDB.put(x.id,new Blob([await zf.async('arraybuffer')],{type:x.type||'image/jpeg'}));if(++p%5===0)m.textContent=`Restoring photos: ${p} of ${ph.length}…`}
-  for(const [col,o] of all){await put(col,o);if(++n%20===0)m.textContent=`Restoring ${n} of ${all.length}…`}
-  if(d.settings&&typeof d.settings==='object'){S={...DEF,...d.settings};await putSettings();fillSettings()}
+  for(const [col,o] of all){await put(col,o,true);if(++n%20===0)m.textContent=`Restoring ${n} of ${all.length}…`}
+  if(d.settings&&typeof d.settings==='object'){S={...DEF,...d.settings};await putSettings(true);fillSettings()}
   renderAll();m.textContent=`Restored ${all.length} items and ${p} receipt photo${p===1?'':'s'} from the backup.`;
  }catch(err){m.textContent='The restore stopped part way: '+(err.message||err)}
 });
@@ -1816,6 +1833,7 @@ function dbxHeadSet(t,w){dbxHead=t?{t,w}:null;storageNote();if(!$('#v-home').hid
 function dbxRender(){
  const on=!!dbx.refresh;$('#dbx-off').hidden=on;$('#dbx-on').hidden=!on;$('#bk-dbx').hidden=!on;$('#x-pack-dbx').hidden=!on;dbxRenderLog();if(!on)dbxHeadSet('');
  if(on){$('#dbx-who').textContent='Connected to Dropbox'+(dbx.name?' ('+dbx.name+')':'')+'.';$('#dbx-auto').checked=dbx.auto!==false;
+  $('#dbx-sync-on').checked=dbx.sync!==false;$('#dbx-synced').textContent=dbx.sync===false?'Syncing with other devices is off.':dbx.syncAt?'Records last synced with your other devices: '+new Date(dbx.syncAt).toLocaleString('en-IE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'Records not synced yet.';
   $('#dbx-last').textContent=dbx.last?'Last sent: '+new Date(dbx.last).toLocaleString('en-IE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'Nothing sent yet.'}
  else{const p=JSON.parse(localStorage.getItem('mcm-dbx-pkce')||'null');if(p){$('#dbx-key').value=p.key;$('#dbx-link').href=p.url;$('#dbx-step2').hidden=false}}}
 async function dbxToken(params){
@@ -1846,11 +1864,12 @@ $('#dbx-finish').onclick=async()=>{
  if(!p){m.textContent='Tap Connect Dropbox first.';return}if(!code){m.textContent='Paste the code Dropbox showed you.';return}
  $('#dbx-finish').disabled=true;m.textContent='Connecting…';
  try{const j=await dbxToken({code,grant_type:'authorization_code',code_verifier:p.ver,client_id:p.key});
-  dbx={appKey:p.key,refresh:j.refresh_token,access:j.access_token,exp:Date.now()+((j.expires_in||14400)-120)*1000,auto:true,done:{},last:''};dbxSave();localStorage.removeItem('mcm-dbx-pkce');$('#dbx-code').value='';
+  dbx={appKey:p.key,refresh:j.refresh_token,access:j.access_token,exp:Date.now()+((j.expires_in||14400)-120)*1000,auto:true,sync:true,done:{},last:''};dbxSave();localStorage.removeItem('mcm-dbx-pkce');$('#dbx-code').value='';
   try{const a=await dbxApi('users/get_current_account');dbx.name=(a.name&&a.name.display_name)||a.email||'';dbxSave()}catch(e){}
   dbxLog('Connected'+(dbx.name?' as '+dbx.name:'')+'.');dbxRender();m.textContent='Connected.';dbxSync(true)}
  catch(e){m.textContent='Not connected: '+(e.message||e)}finally{$('#dbx-finish').disabled=false}};
 $('#dbx-auto').onchange=e=>{dbx.auto=e.target.checked;dbxSave();if(dbx.auto)dbxSoon()};
+$('#dbx-sync-on').onchange=e=>{dbx.sync=e.target.checked;dbxSave();dbxRender();if(dbx.sync)dbxSync(true)};
 $('#dbx-sync').onclick=()=>dbxSync(true);
 $('#dbx-check').onclick=async()=>{const m=$('#dbx-msg'),b=$('#dbx-check');b.disabled=true;m.textContent='Checking…';
  try{const when=new Date().toLocaleString('en-IE');
@@ -1863,7 +1882,7 @@ $('#bk-dbx').onclick=async()=>{const m=$('#bk-msg'),btn=$('#bk-dbx');btn.disable
  try{const b=await makeBackup(m);m.textContent='Sending the backup to Dropbox…';const path='/Backups/'+fsafe(b.name);await dbxUp(path,b.blob);dbx.backupDay=today();dbxSave();dbxLog('Sent backup '+path);
   m.textContent='Backed up to Dropbox › Apps › (your app\'s name) › Backups › '+b.name+'.';backupDone(b,m)}
  catch(e){m.textContent='The backup to Dropbox failed: '+(e.message||e);dbxLog('Backup failed: '+(e.message||e),1)}finally{btn.disabled=false}};
-$('#dbx-disc').onclick=async()=>{if(!await ask('Disconnect Dropbox? Files already in Dropbox stay there. Nothing is deleted on this phone either.','Disconnect','Cancel'))return;
+$('#dbx-disc').onclick=async()=>{if(!await ask('Disconnect Dropbox? Files already in Dropbox stay there. Nothing is deleted on this device either.','Disconnect','Cancel'))return;
  try{await dbxCall('https://api.dropboxapi.com/2/auth/token/revoke',{method:'POST'},false)}catch(e){}
  dbx={};dbxSave();dbxRender();$('#dbx-msg').textContent='Disconnected.'};
 let dbxBusy=false,dbxAgain=false,dbxTimer=0;
@@ -1874,6 +1893,7 @@ async function dbxSync(loud){
  let sent=0;
  try{
   if(navigator.onLine===false)throw new Error('no internet connection right now');
+  const pulled=await syncRecords(m);if(pulled){renderAll();if(loud||pulled>0)toast('Synced: updates from your other devices are in ✓')}
   const done=dbx.done||(dbx.done={}),jobs=[];
   const ys=[...new Set([...entries.map(x=>yr(x.date)),...invoices.map(v=>yr(v.date))].filter(Boolean))].sort();
   for(const y of ys){
@@ -1884,28 +1904,85 @@ async function dbxSync(loud){
    jobs.push({k:'x:'+y,path:`/${y}/${fsafe((S.name||'Music')+' accounts '+y)}.xlsx`,sig:hashStr(JSON.stringify([forYear(y),yi,S])),get:()=>buildXlsx(y)});
   }
   const todo=jobs.filter(j=>!done[j.k]||done[j.k].path!==j.path||done[j.k].sig!==j.sig);let i=0;
-  if(!entries.length&&!invoices.length){m.textContent='There are no records on this phone yet, so there is nothing to send.';dbxLog('Nothing to send: no records on this phone yet.');dbxHeadSet('connected, nothing to send yet.');return}
-  dbxLog(todo.length?`Sending ${todo.length} file${todo.length===1?'':'s'}…`:'Checked: nothing new to send.');if(todo.length)dbxHeadSet('sending…');
+  if(!entries.length&&!invoices.length){m.textContent=syncOn()?'Synced. There are no records yet.':'There are no records on this device yet, so there is nothing to send.';if(loud)dbxLog('Nothing to send: no records yet.');dbxHeadSet('connected, nothing to send yet.');return}
+  if(todo.length||loud)dbxLog(todo.length?`Sending ${todo.length} file${todo.length===1?'':'s'}…`:'Checked: nothing new to send.');if(todo.length)dbxHeadSet('sending…');
   for(const j of todo){
    m.textContent=`Sending to Dropbox: ${++i} of ${todo.length}…`;
    let b;try{b=await j.get()}catch(e){dbxLog('Could not make '+j.path+': '+(e.message||e),1);continue}
    await dbxUp(j.path,b);dbxLog('Sent '+j.path);const old=done[j.k];
    if(old&&old.path!==j.path){try{await dbxApi('files/delete_v2',{path:old.path})}catch(e){}}
-   done[j.k]={path:j.path,sig:j.sig};sent++;dbxSave()}
+   done[j.k]={path:j.path,sig:j.sig,t:Date.now()};sent++;dbxSave()}
+  if(sent&&syncOn())await syncRecords(m);
   if(dbx.backupDay!==today()&&(entries.length||invoices.length)){
    m.textContent='Sending a backup to Dropbox…';const b=await makeBackup({set textContent(t){}});
-   await dbxUp('/Backups/'+fsafe(b.name),b.blob);dbx.backupDay=today();sent++;dbxLog('Sent daily backup /Backups/'+fsafe(b.name))}
+   await dbxUp('/Backups/'+fsafe(b.name),b.blob);dbx.backupDay=today();sent++;try{localStorage.setItem('mcm-last-backup',today())}catch(e){}showLastBackup();storageNote();dbxLog('Sent daily backup /Backups/'+fsafe(b.name))}
   dbx.last=new Date().toISOString();dbxSave();dbxHeadSet('up to date.');
-  m.textContent=sent?`Dropbox is up to date: ${sent} file${sent===1?'':'s'} sent.`:loud?'Dropbox is already up to date.':'';
+  m.textContent=sent?`Dropbox is up to date: ${sent} file${sent===1?'':'s'} sent.`:loud?(syncOn()?'Synced. Dropbox is up to date.':'Dropbox is already up to date.'):'';
  }catch(e){m.textContent=(sent?`Sent ${sent}, then stopped: `:'Dropbox: ')+(e.message||e)+(loud?'.':'. It will try again after your next change.');dbxLog('Stopped: '+(e.message||e),1);dbxHeadSet('problem, see My details.',true)}
  finally{dbxBusy=false;btn.disabled=false;dbxRender();if(dbxAgain){dbxAgain=false;dbxSoon()}}}
-dbxRender();setTimeout(dbxSoon,1500);
+dbxRender();
+
+/* ---------- sync between devices (through Dropbox) ---------- */
+const APPID='Michael Coult Music accounts',SYNCF='/Sync/records.json';
+function syncOn(){return dbxOn()&&dbx.sync!==false}
+const recMt=o=>+(o&&o._mt)||0;
+const canon=o=>Array.isArray(o)?'['+o.map(canon).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).sort().filter(k=>o[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(o[k])).join(',')+'}':JSON.stringify(o===undefined?null:o);
+function mergeLists(loc,rem,col,del){const m=new Map();
+ for(const o of Array.isArray(rem)?rem:[])if(o&&o.id)m.set(o.id,o);
+ for(const o of loc)if(o&&o.id){const r=m.get(o.id);if(!r||recMt(o)>=recMt(r))m.set(o.id,o)}
+ return [...m.values()].filter(o=>!(del[col+':'+o.id]>=recMt(o))).sort((a,b)=>String(a.id).localeCompare(String(b.id)))}
+const syncPhotoPath=id=>'/Sync/receipts/'+String(id).replace(/[^\w.-]+/g,'_');
+const devName=()=>/iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1?'iPad':/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)?'Android phone':'computer';
+async function syncDown(){let r;
+ try{r=await dbxCall('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{'Dropbox-API-Arg':dbxArg({path:SYNCF})}})}
+ catch(e){if(/not_found/.test(e.message||''))return null;throw e}
+ let meta={};try{meta=JSON.parse(r.headers.get('Dropbox-API-Result')||'{}')}catch(e){}
+ let d;try{d=JSON.parse(await r.text())}catch(e){throw new Error("the sync file in Dropbox couldn't be read")}
+ return {d,rev:meta.rev||''}}
+async function syncUp(data,rev){
+ try{const r=await dbxCall('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{'Content-Type':'application/octet-stream','Dropbox-API-Arg':dbxArg({path:SYNCF,mode:rev?{'.tag':'update',update:rev}:{'.tag':'add'},autorename:false,mute:true})},body:new Blob([JSON.stringify(data)],{type:'application/json'})});
+  const j=await r.json().catch(()=>({}));return j.rev||'x'}
+ catch(e){if(/conflict/.test(e.message||''))return null;throw e}}
+async function syncRecords(m){
+ if(!syncOn())return 0;
+ for(let attempt=0;attempt<4;attempt++){
+  m.textContent='Syncing your records…';
+  const got=await syncDown(),R=got?got.d:null;
+  if(R&&R.app!==APPID)throw new Error("the sync file in Dropbox isn't from this app");
+  const del={...(R&&R.deleted||{})};for(const [k,t] of Object.entries(DEL))if(!(del[k]>=t))del[k]=t;
+  const cut=Date.now()-200*864e5;for(const k in del)if(!(del[k]>cut))delete del[k];
+  const ne=mergeLists(entries,R&&R.entries,'entries',del),ni=mergeLists(invoices,R&&R.invoices,'invoices',del),nc=mergeLists(clients,R&&R.clients,'clients',del);
+  let ns=S;if(R&&R.settings&&typeof R.settings==='object'&&(recMt(R.settings)>recMt(S)||(!recMt(S)&&!S.name&&R.settings.name)))ns={...DEF,...R.settings};
+  const files={...(R&&R.files||{})};for(const [k,v] of Object.entries(dbx.done||{}))if(!files[k]||(v.t||0)>(files[k].t||0))files[k]=v;
+  const before=canon([entries,invoices,clients,S]),after=canon([ne,ni,nc,ns]),changed=before!==after;
+  entries=ne;invoices=ni;clients=nc;DEL=del;dbx.done=files;if(ns!==S){S=ns;fillSettings()}localSave();dbxSave();
+  if(changed)renderAll();
+  const ph=[...new Set(entries.filter(x=>x.receipt).map(x=>x.receipt))].filter(id=>!files['p:'+id]);let i=0;
+  for(const id of ph){let b=null;try{b=await LDB.get(id)}catch(e){}if(!b)continue;m.textContent=`Syncing receipt photos: ${++i} of ${ph.length}…`;
+   await dbxUp(syncPhotoPath(id),b);files['p:'+id]={path:syncPhotoPath(id),sig:id,t:Date.now()};dbxSave()}
+  const mine=canon([S,clients,invoices,entries,DEL,files]);
+  if(R&&canon([R.settings,R.clients,R.invoices,R.entries,R.deleted,R.files])===mine){dbx.syncAt=Date.now();dbxSave();return changed?1:0}
+  const nr=await syncUp({app:APPID,kind:'sync',version:3,made:new Date().toISOString(),by:devName(),settings:S,clients,invoices,entries,deleted:DEL,files},got?got.rev:'');
+  if(nr===null)continue;
+  dbx.syncAt=Date.now();dbxSave();if(changed)dbxLog('Synced: updates from another device came in.');return changed?1:0}
+ throw new Error('another device kept changing the records at the same time. Try again in a moment')}
+const phQ=new Map();let phRun=0;const phWait=[];
+async function syncPhoto(id){
+ if(phQ.has(id))return phQ.get(id);
+ const p=(async()=>{if(phRun>=3)await new Promise(r=>phWait.push(r));phRun++;
+  try{const x=entries.find(e=>e.receipt===id);const r=await dbxCall('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{'Dropbox-API-Arg':dbxArg({path:syncPhotoPath(id)})}});
+   const b=new Blob([await r.arrayBuffer()],{type:x&&x.receiptType==='pdf'?'application/pdf':'image/jpeg'});await LDB.put(id,b);return b}
+  finally{phRun--;const n=phWait.shift();if(n)n();setTimeout(()=>phQ.delete(id),1000)}})();
+ phQ.set(id,p);return p}
+setTimeout(()=>{if(dbxOn()&&dbx.auto!==false)dbxSync(false)},1200);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncOn()&&dbx.auto!==false&&Date.now()-(dbx.syncAt||0)>20000)dbxSync(false)});
+setInterval(()=>{if(!document.hidden&&syncOn()&&dbx.auto!==false&&navigator.onLine!==false&&!dbxBusy)dbxSync(false)},120000);
 
 /* ---------- settings ---------- */
 const SF={name:'s-name',trader:'s-trader',addr:'s-addr',phone:'s-phone',email:'s-email',acct:'s-acct',iban:'s-iban',bic:'s-bic',prefix:'s-prefix',terms:'s-terms',vat:'s-vat',thanks:'s-thanks'};
 function nameUI(){$('#app-name').textContent=S.name||'Music Accounts';document.title=S.name?S.name+' accounts':'Music Accounts'}
 function fillSettings(){Object.entries(SF).forEach(([k,id])=>$('#'+id).value=S[k]??'');setNextNumber();renderPaper();nameUI()}
-$('#set').addEventListener('submit',async e=>{e.preventDefault();Object.entries(SF).forEach(([k,id])=>S[k]=k==='terms'?(+$('#'+id).value||0):$('#'+id).value.trim());try{await putSettings();nameUI();$('#set-msg').textContent='Saved. New invoices will use these details.';setNextNumber();renderPaper()}catch(err){$('#set-msg').textContent='Not saved: '+(err.message||err)}});
+$('#set').addEventListener('submit',async e=>{e.preventDefault();Object.entries(SF).forEach(([k,id])=>S[k]=k==='terms'?(+$('#'+id).value||0):$('#'+id).value.trim());try{await putSettings();dbxSoon();nameUI();$('#set-msg').textContent='Saved. New invoices will use these details.';setNextNumber();renderPaper()}catch(err){$('#set-msg').textContent='Not saved: '+(err.message||err)}});
 
 /* ---------- send invoices ---------- */
 function pdfName(v){return fsafe((v.number||'Invoice')+' '+(v.client||''))+'.pdf'}
@@ -1939,6 +2016,7 @@ function openUrl(u,blank){const a=document.createElement('a');a.href=u;if(blank)
 async function sendDl(){if(sendBlob){dl(pdfName(sendV),sendBlob);return}try{dl(pdfName(sendV),await sendP)}catch(e){}}
 $('#snd-kind').onclick=()=>setSendKind(sendKind==='remind'?'send':'remind');
 $('#snd-x').onclick=()=>$('#snd').close();
+$('#fs-x').onclick=()=>$('#fs').close();
 $('#snd-share').onclick=async()=>{
  try{const b=sendBlob||await sendP;await navigator.share({files:[new File([b],pdfName(sendV),{type:'application/pdf'})],title:sendSubj(),text:$('#snd-msg').value});$('#snd').close();await markSent('shared');toast((sendKind==='remind'?'Reminder sent for ':'Sent ')+sendV.number)}
  catch(e){if(e&&e.name==='AbortError')return;$('#snd-note').textContent="Sharing didn't work here ("+((e&&e.message)||e)+'). Use Email or WhatsApp instead.'}};
@@ -1967,7 +2045,7 @@ async function runRepeats(){
    let d=mark>last.date?mark:last.date;const add=[];
    while(add.length<36){const nd=addPeriod(d,last.repeat,last.rday||+last.date.slice(8));if(nd>t)break;add.push(nd);d=nd}
    if(!add.length)continue;const end=add[add.length-1];
-   for(const nd of add){const c={...last,id:uid(),date:nd,ref:'',notes:'Added automatically: this expense repeats every '+(last.repeat==='yearly'?'year':'month')+'.',auto:true,repLast:end};delete c.receipt;delete c.receiptType;await put('entries',c);n++}
+   for(const nd of add){const cid='rep-'+ser+'-'+nd;if(entries.some(e=>e.id===cid)||DEL['entries:'+cid])continue;const c={...last,id:cid,date:nd,ref:'',notes:'Added automatically: this expense repeats every '+(last.repeat==='yearly'?'year':'month')+'.',auto:true,repLast:end};delete c.receipt;delete c.receiptType;await put('entries',c);n++}
    for(const o of entries.filter(e=>e.series===ser&&e.repLast!==end))await put('entries',{...o,repLast:end})}
  }catch(e){}finally{repBusy=false}
  if(n){renderAll();toast('Added '+n+' repeating expense'+(n===1?'':'s')+' ✓')}}
@@ -2033,7 +2111,7 @@ async function packFiles(y,m){
  for(const x of X){m.textContent=`Adding receipts: ${++i} of ${X.length}…`;try{files.push(['Receipts/'+names.get(x.id),await getReceipt(x.receipt)])}catch(e){miss++}}
  const o={iv:iv.length,rc:X.length-miss,miss};files.push(['Read me.txt',new Blob([packReadme(y,o)],{type:'text/plain'})]);
  return {files,...o}}
-const packSays=(o,y)=>` It has the workbook, a summary PDF, ${o.iv} invoice${o.iv===1?'':'s'} and ${o.rc} receipt${o.rc===1?'':'s'} for ${y}.`+(o.miss?` ${o.miss} receipt${o.miss===1?" wasn't":"s weren't"} found on this phone.`:'');
+const packSays=(o,y)=>` It has the workbook, a summary PDF, ${o.iv} invoice${o.iv===1?'':'s'} and ${o.rc} receipt${o.rc===1?'':'s'} for ${y}.`+(o.miss?` ${o.miss} receipt${o.miss===1?" wasn't":"s weren't"} found on this device.`:'');
 $('#x-pack').onclick=async()=>{const m=$('#x-msg'),y=$('#x-year').value,b=$('#x-pack');if(!y){m.textContent='Choose a tax year first.';return}b.disabled=true;
  try{const o=await packFiles(y,m);m.textContent='Packing it into one file…';await lib(JSZIP);const z=new JSZip(),root=fsafe((S.name||'Music')+' accountant pack '+y);
   o.files.forEach(([n,bl])=>z.file(root+'/'+n,bl));await save(root+'.zip',await z.generateAsync({type:'blob',mimeType:'application/zip'}),m,true);m.textContent+=packSays(o,y)+' Email it, or share it from your Downloads.'}
@@ -2087,7 +2165,7 @@ $('#lk-pad').addEventListener('click',e=>{const b=e.target.closest('[data-k]');i
 document.addEventListener('keydown',e=>{if(!pinMode||$('#ask').open)return;if(/^\d$/.test(e.key)){e.preventDefault();pinKey(e.key)}else if(e.key==='Backspace'){e.preventDefault();pinKey('back')}},true);
 $('#lk-cancel').onclick=()=>{lockHide();pinRender()};
 $('#lk-forgot').onclick=async()=>{
- if(!await ask("Forgot your PIN? The only way back in is to erase everything this app keeps on this phone: records, receipt photos, your details and the Dropbox link. Then you can restore your latest backup. Files already in Dropbox or in your Downloads aren't touched.",'Erase and start again','Cancel'))return;
+ if(!await ask("Forgot your PIN? The only way back in is to erase everything this app keeps on this device: records, receipt photos, your details and the Dropbox link. Then you can restore your latest backup. Files already in Dropbox or in your Downloads aren't touched.",'Erase and start again','Cancel'))return;
  try{localStorage.clear()}catch(e){}try{await LDB.close()}catch(e){}
  await new Promise(res=>{try{const r=indexedDB.deleteDatabase('mcm-receipts');r.onsuccess=r.onerror=r.onblocked=()=>res()}catch(e){res()}setTimeout(res,3000)});
  location.hash='settings/backup';location.reload()};
@@ -2106,7 +2184,10 @@ function pinInit(){pinRender();if(pinGet())lockShow('unlock');else lockHide()}
 /* ---------- install as an app ---------- */
 let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#m-install').hidden=false});
-$('#m-install').onclick=async e=>{e.preventDefault();if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(_){}instEv=null;$('#m-install').hidden=true};
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+if(IOS&&!STANDALONE&&location.protocol==='https:')$('#m-install').hidden=false;
+$('#m-install').onclick=async e=>{e.preventDefault();if(!instEv){if(IOS)ask('To install it on this '+(/iPhone/.test(navigator.userAgent)?'iPhone':'iPad')+': in Safari, tap the Share button (the square with an arrow pointing up), then "Add to Home Screen", then Add. Open it from the new icon on your Home Screen from then on.','Got it','Close');return}instEv.prompt();try{await instEv.userChoice}catch(_){}instEv=null;$('#m-install').hidden=true};
 addEventListener('appinstalled',()=>{$('#m-install').hidden=true;toast('Installed. Open it from your home screen.')});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
