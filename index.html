@@ -454,6 +454,7 @@ details.info ul{padding-left:20px}
   <a href="#settings/backup"><i data-ic="shield"></i><span><b>Backup</b><small>Save or restore all your records and photos</small></span><i data-ic="chev"></i></a>
   <a href="#settings/dropbox"><i data-ic="cloud"></i><span><b>Dropbox</b><small>Keep everything filed in Dropbox</small></span><i data-ic="chev"></i></a>
   <a href="#settings/pin"><i data-ic="lock"></i><span><b>PIN lock</b><small>Ask for a PIN when the app opens</small></span><i data-ic="chev"></i></a>
+  <a href="#settings/reset"><i data-ic="trash"></i><span><b>Start afresh</b><small>Delete all records</small></span><i data-ic="chev"></i></a>
   <a href="#" id="m-install" hidden><i data-ic="phone"></i><span><b>Install as an app</b><small>Add it to your home screen</small></span><i data-ic="chev"></i></a>
  </div>
 </section>
@@ -832,6 +833,14 @@ details.info ul{padding-left:20px}
   </div>
   <p class="small" id="dbx-msg" role="status"></p>
  </div>
+ <!-- RESET -->
+ <div class="card mt" id="reset">
+  <h3>Start afresh</h3>
+  <p class="small" style="margin-top:0">Delete all your invoices and income and expense records, for example to clear out test entries or before importing a clean set. Your details, PIN, Dropbox link and backups are kept.</p>
+  <label class="chk"><input type="checkbox" id="rs-cli"> Also delete my saved clients</label>
+  <div class="btns"><button class="bad" id="rs-go">Delete all records…</button></div>
+  <p class="small" id="rs-msg" role="status"></p>
+ </div>
 </section>
 </main>
 
@@ -877,7 +886,7 @@ const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return ymd(new Date
 const fdate=s=>{if(!s)return'';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-IE',{day:'numeric',month:'short',year:'numeric'})};
 const ldate=s=>{if(!s)return'';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-IE',{day:'numeric',month:'long',year:'numeric'})};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const IC={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',doc:'<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+const IC={trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/>',home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',doc:'<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
  receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',chart:'<path d="M3 21h18"/><rect x="5" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="5" width="3" height="13" rx="1"/><rect x="16" y="14" width="3" height="4" rx="1"/>',
  dots:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',euro:'<path d="M17.5 6.5A7 7 0 1 0 17.5 17.5"/><path d="M4 10.5h9M4 13.5h9"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.4 3.5 5.2"/>',
@@ -975,7 +984,7 @@ function route(){const [h,sub='']=location.hash.slice(1).split('/');setMode(h===
  VIEWS.forEach(x=>{const el=$('#v-'+x);el.hidden=x!==v;if(x===v){if(sub==='edit')el.dataset.edit=1;else delete el.dataset.edit}});
  const tab=['clients','import','settings'].includes(v)?'more':v;$$('.tabbar a').forEach(a=>a.dataset.t===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  const fk=h==='other-income'?'other-income':v;$('#fab').hidden=!(FABT[fk]&&sub!=='edit');$('#fab-t').textContent=FABT[fk]||'';
- if(v!==curView||sub!==curSub){if(v==='settings'&&['backup','dropbox','pin'].includes(sub))setTimeout(()=>$('#'+sub).scrollIntoView({behavior:'smooth',block:'start'}),60);else window.scrollTo(0,0)}
+ if(v!==curView||sub!==curSub){if(v==='settings'&&['backup','dropbox','pin','reset'].includes(sub))setTimeout(()=>$('#'+sub).scrollIntoView({behavior:'smooth',block:'start'}),60);else window.scrollTo(0,0)}
  curView=v;curSub=sub;
  if(v==='summary')renderSummary();if(v==='home')renderHome()}
 $('#fab').onclick=()=>{const [h]=location.hash.slice(1).split('/');
@@ -1572,7 +1581,7 @@ async function shrink(file,max=1800,q=.82){
 }
 const LDB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('mcm-receipts',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>{p=null;rej(r.error)}}));
  const tx=async(mode,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('files',mode),q=fn(t.objectStore('files'));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})};
- return {put:(k,v)=>tx('readwrite',st=>st.put(v,k)),get:k=>tx('readonly',st=>st.get(k)),close:async()=>{if(p){try{(await p).close()}catch(e){}p=null}}}})();
+ return {del:k=>tx('readwrite',st=>st.delete(k)),put:(k,v)=>tx('readwrite',st=>st.put(v,k)),get:k=>tx('readonly',st=>st.get(k)),close:async()=>{if(p){try{(await p).close()}catch(e){}p=null}}}})();
 async function storePhoto(blob,type='image/jpeg'){
  const id='local:'+uid();await LDB.put(id,new Blob([blob],{type}));return id}
 async function getReceipt(id){
@@ -1930,6 +1939,25 @@ $('#bk-dbx').onclick=async()=>{const m=$('#bk-msg'),btn=$('#bk-dbx');btn.disable
  try{const b=await makeBackup(m);m.textContent='Sending the backup to Dropbox…';const path='/Backups/'+fsafe(b.name);await dbxUp(path,b.blob);dbx.backupDay=today();dbxSave();dbxLog('Sent backup '+path);
   m.textContent='Backed up to Dropbox › Apps › (your app\'s name) › Backups › '+b.name+'.';backupDone(b,m)}
  catch(e){m.textContent='The backup to Dropbox failed: '+(e.message||e);dbxLog('Backup failed: '+(e.message||e),1)}finally{btn.disabled=false}};
+$('#rs-go').onclick=async()=>{const m=$('#rs-msg'),cli=$('#rs-cli').checked;
+ const nI=invoices.length,nE=entries.length,nC=cli?clients.length:0;
+ if(!nI&&!nE&&!nC){m.textContent='There are no records to delete.';return}
+ const what=[nI&&`${nI} invoice${nI===1?'':'s'}`,nE&&`${nE} income and expense record${nE===1?'':'s'}${entries.some(x=>x.receipt)?' (with their receipt photos)':''}`,nC&&`${nC} client${nC===1?'':'s'}`].filter(Boolean);
+ const list=what.length>1?what.slice(0,-1).join(', ')+' and '+what[what.length-1]:what[0];
+ if(!await ask(`Are you sure? This deletes all ${list}.`+(syncOn()?' They will also be deleted from your other synced devices, and their files removed from Dropbox.':dbxOn()?' Their files will also be removed from Dropbox.':'')+` Make a backup first if you might want them back. Your backups are not touched.`,'Yes, delete everything','Cancel'))return;
+ const snap={entries:[...entries],invoices:[...invoices],clients:cli?[...clients]:[]},t=Date.now();
+ try{
+  if(st.mode==='db'){for(const [c,a] of Object.entries(snap))for(const o of a)await del(c,o.id)}
+  else{for(const [c,a] of Object.entries(snap))a.forEach(o=>DEL[c+':'+o.id]=t);entries=[];invoices=[];if(cli)clients=[];if(!localSave())throw new Error('could not save')}
+ }catch(e){m.textContent='Not all records could be deleted: '+(e.message||e);renderAll();return}
+ resetAt=Date.now();dbxSoon();if(typeof newInvoice==='function')try{newInvoice()}catch(e){}renderAll();
+ m.textContent=`Deleted ${list}.`;let undone=false;
+ toast('Deleted all records',async()=>{undone=true;const n=Date.now();
+  for(const [c,a] of Object.entries(snap)){const arr=c==='entries'?entries:c==='clients'?clients:invoices;a.forEach(o=>{o._mt=n;delete DEL[c+':'+o.id];if(!arr.some(x=>x.id===o.id))arr.push(o)})}
+  if(st.mode==='db'){for(const [c,a] of Object.entries(snap))for(const o of a)await put(c,o)}else localSave();
+  resetAt=0;dbxSoon();renderAll();m.textContent='Undone: everything is back.'});
+ setTimeout(async()=>{if(undone)return;const keep=new Set(entries.map(x=>x.receipt).filter(Boolean));
+  for(const id of new Set(snap.entries.map(x=>x.receipt).filter(Boolean)))if(!keep.has(id)){try{await LDB.del(id)}catch(e){}}},9000)};
 $('#dbx-disc').onclick=async()=>{if(!await ask('Disconnect Dropbox? Files already in Dropbox stay there. Nothing is deleted on this device either.','Disconnect','Cancel'))return;
  try{await dbxCall('https://api.dropboxapi.com/2/auth/token/revoke',{method:'POST'},false)}catch(e){}
  dbx={};dbxSave();dbxRender();$('#dbx-msg').textContent='Disconnected.'};
@@ -1937,11 +1965,12 @@ let dbxBusy=false,dbxAgain=false,dbxTimer=0;
 function dbxSoon(){if(!dbx||!dbx.refresh||dbx.auto===false)return;clearTimeout(dbxTimer);dbxTimer=setTimeout(()=>dbxSync(false),4000)}
 addEventListener('online',()=>dbxSoon());
 /* remove files from Dropbox whose record was deleted (or whose photo was replaced) */
+let resetAt=0;
 async function dbxTidy(jobs,loud,m){
  const done=dbx.done||(dbx.done={}),live=new Set(jobs.map(j=>j.k)),recIds=new Set(entries.filter(x=>x.receipt).map(x=>x.receipt)),so=syncOn();
  const orph=Object.entries(done).filter(([k,v])=>v&&!v.gone&&v.path&&(so||!v.by||v.by===DEVID)&&(/^[rix]:/.test(k)?!live.has(k):/^p:/.test(k)?!recIds.has(k.slice(2)):false));
  if(!orph.length)return 0;
- if(orph.length>20&&orph.length>live.size/2){
+ if(orph.length>20&&orph.length>live.size/2&&!(Date.now()-resetAt<600000)){
   if(!loud){dbxLog(`Holding back: ${orph.length} files in Dropbox no longer match a record. Tap Sync now to decide.`,1);return 0}
   if(!await ask(`${orph.length} files in Dropbox belong to records that are no longer in the app. Remove them from Dropbox too? (Your backups in Dropbox are kept.)`,'Remove them','Keep them')){dbxLog('Kept the old files in Dropbox.');return 0}}
  let n=0,i=0;
