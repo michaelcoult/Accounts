@@ -1970,14 +1970,26 @@ async function dbxTidy(jobs,loud,m){
  const done=dbx.done||(dbx.done={}),live=new Set(jobs.map(j=>j.k)),recIds=new Set(entries.filter(x=>x.receipt).map(x=>x.receipt)),so=syncOn();
  const orph=Object.entries(done).filter(([k,v])=>v&&!v.gone&&v.path&&(so||!v.by||v.by===DEVID)&&(/^[rix]:/.test(k)?!live.has(k):/^p:/.test(k)?!recIds.has(k.slice(2)):false));
  if(!orph.length)return 0;
- if(orph.length>20&&orph.length>live.size/2&&!(Date.now()-resetAt<600000)){
+ const odd=orph.filter(([k])=>{const m=k.match(/^([ri]):(.*)$/);return m&&!DEL[(m[1]==='r'?'entries':'invoices')+':'+m[2]]}).length;
+ if(odd>20&&odd>live.size/2&&!(Date.now()-resetAt<600000)){
   if(!loud){dbxLog(`Holding back: ${orph.length} files in Dropbox no longer match a record. Tap Sync now to decide.`,1);return 0}
   if(!await ask(`${orph.length} files in Dropbox belong to records that are no longer in the app. Remove them from Dropbox too? (Your backups in Dropbox are kept.)`,'Remove them','Keep them')){dbxLog('Kept the old files in Dropbox.');return 0}}
- let n=0,i=0;
+ let n=0,i=0;const inUse=new Set([...jobs.map(j=>j.path.toLowerCase()),...[...recIds].map(id=>syncPhotoPath(id).toLowerCase())]);
  for(const [k,v] of orph){m.textContent=`Removing deleted files from Dropbox: ${++i} of ${orph.length}…`;
-  try{await dbxApi('files/delete_v2',{path:v.path})}catch(e){if(!/not_found/.test(e.message||'')){dbxLog('Could not remove '+v.path+': '+(e.message||e),1);continue}}
+  if(!inUse.has(v.path.toLowerCase()))try{await dbxApi('files/delete_v2',{path:v.path})}catch(e){if(!/not_found/.test(e.message||'')){dbxLog('Could not remove '+v.path+': '+(e.message||e),1);continue}}
   done[k]={...v,gone:true,t:Date.now(),by:DEVID};n++;if(!/^p:/.test(k))dbxLog('Removed '+v.path);dbxSave()}
+ if(n)await dbxPrune([...new Set(orph.map(([,v])=>v.path.split('/')[1]).filter(y=>/^\d{4}$/.test(y)))]);
  return n}
+/* remove year folders (or their Invoices / Receipts folders) left empty */
+async function dbxPrune(years){
+ for(const y of years){try{
+  let r=await dbxApi('files/list_folder',{path:'/'+y,recursive:true}),ents=r.entries||[];
+  while(r.has_more){r=await dbxApi('files/list_folder/continue',{cursor:r.cursor});ents=ents.concat(r.entries||[])}
+  const files=ents.filter(e=>e['.tag']==='file');
+  if(!files.length){await dbxApi('files/delete_v2',{path:'/'+y});dbxLog('Removed empty folder /'+y);continue}
+  for(const sub of ents.filter(e=>e['.tag']==='folder'&&e.path_lower.split('/').length===3)){const pre=sub.path_lower+'/';
+   if(!files.some(f=>f.path_lower.startsWith(pre))){await dbxApi('files/delete_v2',{path:sub.path_lower});dbxLog('Removed empty folder '+(sub.path_display||sub.path_lower))}}
+ }catch(e){if(!/not_found/.test(e.message||''))dbxLog('Could not tidy folder /'+y+': '+(e.message||e),1)}}}
 async function dbxSync(loud){
  if(!dbx.refresh)return;if(dbxBusy){dbxAgain=true;return}dbxBusy=true;const m=$('#dbx-msg'),btn=$('#dbx-sync');btn.disabled=true;
  let sent=0;
